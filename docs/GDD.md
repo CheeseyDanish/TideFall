@@ -436,7 +436,8 @@ Top-left: name, health, **level + XP bar** (unspent points and "MOD!" when one's
 
 - **The waypoint** always points at the next thing to do (`Level.Waypoint`): a gold diamond over it with a few words and the distance, or at the screen's edge with an arrow when it's out of view. It steps aside once you're within 4 m (the Interact prompt takes over) and while a menu's open, and flashes red when it's urgent (its words end in "!"). Part I: **Breach!** during a fight, **Sell to the fishmonger** while carrying, **Ready? Ring the bell** in the morning until you have. The Last Light: render what you carry for oil, **Salvage** at low tide, **Defend the tower!** below 35% at night, and the nearest fishing spot when oil runs low. Part II: the nearest unfinished objective, then the way on.
 - **The Interact prompt** sits on a dark pill and pops (with a soft tick) when there's something new to do.
-- **Banners** cross the middle on a dark band, pop in, and stay up longer when there's more to read (3.2–7 s).
+- **Banners** cross the middle on a dark band, pop in, and stay up longer when there's more to read (4–7.5 s), at full strength until a short fade at the end.
+- **Readable anywhere**: the HUD is drawn after the world's post-processing, and words sit on near-solid dark backings (the toast, the wave-preview line under the heading and an 85% band behind banners included), so they read over white sand and bright sky alike.
 - **Getting hurt** flashes a red rim round the screen; below 30% health it beats like a pulse, faster the lower you are.
 
 ## Main menu

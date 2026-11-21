@@ -11,6 +11,13 @@ namespace TideWall
     public class PlayerCamera : MonoBehaviour
     {
         public Camera Camera { get; private set; }
+        /// <summary>
+        /// Draws this player's HUD, stacked on top of their camera after its post-processing: bloom, the filmic curve
+        /// and the grade are for the world, and would wash out text drawn over bright sand or sky. It sits on the
+        /// main camera (same place, same lens), so screen points mean the same thing to both.
+        /// </summary>
+        public Camera HudCamera { get; private set; }
+        public const int HudLayer = 5;   // Unity's "UI" layer
         public ViewModel View { get; private set; }
         Player player;
         float shake, roll, fovExtra;
@@ -35,6 +42,18 @@ namespace TideWall
             var data = pc.Camera.GetUniversalAdditionalCameraData();
             data.renderPostProcessing = true;
             data.antialiasing = AntialiasingMode.FastApproximateAntialiasing;
+            var hud = new GameObject("HUD Camera").AddComponent<Camera>();
+            hud.transform.SetParent(go.transform, false);
+            hud.clearFlags = CameraClearFlags.Depth;
+            hud.cullingMask = 1 << HudLayer;
+            hud.nearClipPlane = .05f; hud.farClipPlane = 5;
+            var hudData = hud.GetUniversalAdditionalCameraData();
+            hudData.renderType = CameraRenderType.Overlay;
+            hudData.renderPostProcessing = false;
+            hudData.antialiasing = AntialiasingMode.None;
+            hudData.renderShadows = false;
+            data.cameraStack.Add(hud);
+            pc.HudCamera = hud;
             pc.smoothPos = p.EyePos;
             go.transform.position = pc.smoothPos;
             pc.View = ViewModel.Create(p, pc);
@@ -61,6 +80,7 @@ namespace TideWall
                 if (i != player.Index || !firstPerson) mask &= ~(1 << (Player.ViewLayer + i));
             if (firstPerson) mask &= ~(1 << (Player.BodyLayer + player.Index));
             mask &= ~(1 << (Player.TagLayer + player.Index));   // your own name tag (in front of you in third person)
+            mask &= ~(1 << HudLayer);   // HUDs are the HUD camera's
             return mask;
         }
 
@@ -84,6 +104,16 @@ namespace TideWall
         void LateUpdate()
         {
             if (player == null) { Destroy(gameObject); return; }
+            Place();
+            // The HUD's camera keeps the same lens, so the canvas and screen points line up exactly
+            HudCamera.rect = Camera.rect;   // split screen: the same strip of the screen
+            HudCamera.fieldOfView = Camera.fieldOfView;
+            HudCamera.orthographic = Camera.orthographic;
+            HudCamera.orthographicSize = Camera.orthographicSize;
+        }
+
+        void Place()
+        {
             float dt = Time.unscaledDeltaTime;
             var st = player.Statuses;
             Level.SetupCameraSky(Camera, GameManager.I.Phases.SkyColor);

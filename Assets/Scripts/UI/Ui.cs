@@ -13,6 +13,11 @@ namespace TideWall
         /// <summary>TextMeshPro's default font (LiberationSans SDF): sharp at any size and resolution.</summary>
         public static TMP_FontAsset Font => TMP_Settings.defaultFontAsset;
 
+        /// <summary>The dark behind HUD words. Nearly solid: UI blends in linear light, where a half-clear dark over
+        /// bright sand comes out tan, and the words on it go grey.</summary>
+        public static Color Backing => new(.02f, .035f, .07f, .92f);
+        public static Color Backing2 => new(.02f, .035f, .07f, .78f);
+
         /// <summary>The font with a soft drop shadow underneath, so HUD text reads over sand, sea and sky alike.</summary>
         static Material Shadowed
         {
@@ -66,7 +71,7 @@ namespace TideWall
         {
             var go = new GameObject(name, typeof(Canvas), typeof(CanvasScaler));
             var c = go.GetComponent<Canvas>();
-            if (cam != null) { c.renderMode = RenderMode.ScreenSpaceCamera; c.worldCamera = cam; c.planeDistance = .5f; }
+            if (cam != null) { c.renderMode = RenderMode.ScreenSpaceCamera; c.worldCamera = cam; c.planeDistance = .5f; go.layer = PlayerCamera.HudLayer; }
             else c.renderMode = RenderMode.ScreenSpaceOverlay;
             c.sortingLayerName = "HUD";   // after everything in the world (TideWall → Setup Project adds the layer)
             c.sortingOrder = order;
@@ -82,6 +87,7 @@ namespace TideWall
             var go = new GameObject(name, typeof(RectTransform));
             var rt = (RectTransform)go.transform;
             rt.SetParent(parent, false);
+            if (parent != null) go.layer = parent.gameObject.layer;   // a HUD's pieces stay on its camera's layer
             rt.anchorMin = anchorMin; rt.anchorMax = anchorMax; rt.pivot = pivot;
             rt.anchoredPosition = pos; rt.sizeDelta = size;
             return rt;

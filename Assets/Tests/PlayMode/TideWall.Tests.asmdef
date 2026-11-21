@@ -4,6 +4,7 @@
     "references": [
         "TideWall",
         "Unity.InputSystem",
+        "Unity.RenderPipelines.Universal.Runtime",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

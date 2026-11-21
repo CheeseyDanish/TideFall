@@ -32,7 +32,7 @@ namespace TideWall
             diamond = Ui.Image(root, "Diamond", mid, Vector2.zero, new Vector2(15, 15), Gold);
             diamond.rectTransform.localRotation = Quaternion.Euler(0, 0, 45);
             Ui.Image(diamond.transform, "Hole", mid, Vector2.zero, new Vector2(7, 7), new Color(.05f, .07f, .12f, .9f));
-            back = Ui.Image(root, "Back", mid, new Vector2(0, -24), new Vector2(120, 22), new Color(.03f, .05f, .1f, .62f));
+            back = Ui.Image(root, "Back", mid, new Vector2(0, -24), new Vector2(120, 22), Ui.Backing);
             label = Ui.Text(root, "Label", mid, new Vector2(0, -24), new Vector2(400, 22), 14, TextAnchor.MiddleCenter, Color.white);
             foreach (var g in root.GetComponentsInChildren<Graphic>()) g.raycastTarget = false;
             root.gameObject.SetActive(false);

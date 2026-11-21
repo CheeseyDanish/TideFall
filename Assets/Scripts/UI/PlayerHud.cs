@@ -36,7 +36,7 @@ namespace TideWall
 
         public static PlayerHud Create(Player player)
         {
-            var canvas = Ui.CanvasFor(player.Cam.Camera, $"HUD P{player.Index + 1}", player.Index);
+            var canvas = Ui.CanvasFor(player.Cam.HudCamera, $"HUD P{player.Index + 1}", player.Index);
             var hud = canvas.gameObject.AddComponent<PlayerHud>();
             hud.p = player; hud.gm = GameManager.I;
             hud.Build(canvas.transform);
@@ -62,7 +62,7 @@ namespace TideWall
             }
 
             // Top-left: who you are and your health (on a soft backing, drawn first)
-            Ui.Image(c, "ShadeStats", new Vector2(0, 1), Vector2.zero, new Vector2(440, 76), new Color(.03f, .05f, .1f, .28f));
+            Ui.Image(c, "ShadeStats", new Vector2(0, 1), Vector2.zero, new Vector2(440, 76), Ui.Backing2);
             var tl = new Vector2(0, 1);
             Ui.Image(c, "Swatch", tl, new Vector2(18, -18), new Vector2(14, 14), col).rectTransform.pivot = tl;
             nameText = Ui.Text(c, "Name", tl, new Vector2(40, -12), new Vector2(300, 24), 18, TextAnchor.UpperLeft, Color.white);
@@ -79,10 +79,10 @@ namespace TideWall
             statusText.rectTransform.pivot = tl;
 
             // Soft backings, so the HUD stays readable over anything in the world
-            var shade = new Color(.03f, .05f, .1f, .2f);
+            var shade = Ui.Backing2;
             Ui.Image(c, "ShadeTop", new Vector2(.5f, 1), Vector2.zero, new Vector2(470, 76), shade);
             Ui.Image(c, "ShadeCoins", new Vector2(1, 1), Vector2.zero, new Vector2(184, 52), shade);
-            Ui.Image(c, "ShadeGuns", new Vector2(0, 0), Vector2.zero, new Vector2(350, 76), new Color(.03f, .05f, .1f, .55f));
+            Ui.Image(c, "ShadeGuns", new Vector2(0, 0), Vector2.zero, new Vector2(350, 76), Ui.Backing);
 
             // Top-centre: phase, waves, wall
             var tc = new Vector2(.5f, 1);
@@ -104,6 +104,8 @@ namespace TideWall
             cardsText.rectTransform.pivot = tr;
             voteText = Ui.Text(c, "Vote", new Vector2(.5f, 1), new Vector2(0, -74), new Vector2(700, 24), 16, TextAnchor.UpperCenter, new Color(.6f, .95f, 1f));
             voteText.rectTransform.pivot = new Vector2(.5f, 1);
+            previewBack = Ui.Image(c, "PreviewBack", new Vector2(.5f, 1), new Vector2(0, -94), new Vector2(200, 24), Ui.Backing2);
+            previewBack.rectTransform.pivot = new Vector2(.5f, 1); previewBack.enabled = false;
             previewText = Ui.Text(c, "Preview", new Vector2(.5f, 1), new Vector2(0, -96), new Vector2(900, 22), 13, TextAnchor.UpperCenter, new Color(.85f, .9f, 1f, .9f));
             previewText.rectTransform.pivot = new Vector2(.5f, 1);
 
@@ -122,19 +124,20 @@ namespace TideWall
                 key.rectTransform.pivot = new Vector2(0, 1);
                 hotbar.Add((bg, icon, key));
             }
-            promptBack = Ui.Image(c, "PromptBack", new Vector2(.5f, 0), new Vector2(0, 22), new Vector2(200, 32), new Color(.03f, .05f, .1f, .6f));
+            promptBack = Ui.Image(c, "PromptBack", new Vector2(.5f, 0), new Vector2(0, 22), new Vector2(200, 32), Ui.Backing);
             promptBack.rectTransform.pivot = new Vector2(.5f, 0);
             promptText = Ui.Text(c, "Prompt", new Vector2(.5f, 0), new Vector2(0, 24), new Vector2(700, 30), 18, TextAnchor.LowerCenter, new Color(1, .95f, .75f));
             promptText.rectTransform.pivot = new Vector2(.5f, 0);
 
-            waypoint = new WaypointHud(c);
 
             // Centre: banners, toasts, big state messages
             bannerBack = Ui.Image(c, "BannerBack", new Vector2(.5f, .685f), Vector2.zero, new Vector2(4000, 120), new Color(.02f, .04f, .09f, 0));
             bannerTitle = Ui.Text(c, "BannerTitle", new Vector2(.5f, .72f), Vector2.zero, new Vector2(1000, 60), 40, TextAnchor.MiddleCenter, Color.white);
             bannerSub = Ui.Text(c, "BannerSub", new Vector2(.5f, .64f), Vector2.zero, new Vector2(900, 40), 18, TextAnchor.MiddleCenter, new Color(.9f, .92f, 1));
+            toastBack = Ui.Image(c, "ToastBack", new Vector2(.5f, .33f), Vector2.zero, new Vector2(200, 34), Color.clear);
             toastText = Ui.Text(c, "Toast", new Vector2(.5f, .33f), Vector2.zero, new Vector2(800, 30), 17, TextAnchor.MiddleCenter, Color.white);
             endShade = Ui.Image(c, "End Shade", new Vector2(.5f, .5f), Vector2.zero, new Vector2(6000, 6000), Color.clear);
+            waypoint = new WaypointHud(c);   // after the banner band, so a banner never dims it
             centerText = Ui.Text(c, "Center", new Vector2(.5f, .5f), Vector2.zero, new Vector2(1000, 460), 26, TextAnchor.MiddleCenter, Color.white);
             hitMarker = Ui.Image(c, "Hit", new Vector2(.5f, .5f), Vector2.zero, new Vector2(18, 18), new Color(1, 1, 1, 0));
             hitMarker.rectTransform.localRotation = Quaternion.Euler(0, 0, 45);
@@ -163,12 +166,19 @@ namespace TideWall
         public void ShowBanner(string title, string sub)
         {
             bannerTitle.text = title; bannerSub.text = sub;
-            bannerT = bannerShown = Mathf.Clamp(2.6f + (sub?.Length ?? 0) / 28f, 3.2f, 7);
+            bannerT = bannerShown = Mathf.Clamp(3.2f + (sub?.Length ?? 0) / 28f, 4f, 7.5f);
         }
         Image bannerBack;
         float bannerShown = 1;
 
-        public void Toast(string msg, Color color) { toastText.text = msg; toastText.color = color; toastT = 2.6f; }
+        public void Toast(string msg, Color color)
+        {
+            toastText.text = msg; toastText.color = color; toastT = 2.6f;
+            toastText.ForceMeshUpdate();
+            toastBack.rectTransform.sizeDelta = new Vector2(toastText.preferredWidth + 34, 34);
+        }
+        Image toastBack, previewBack;
+        string previewShown;
 
         /// <summary>A red X when your hit kills.</summary>
         public void KillMarker() { killT = .35f; }
@@ -198,22 +208,22 @@ namespace TideWall
                 var c = transform.GetComponentInChildren<Canvas>().transform;
                 var mid = new Vector2(.5f, .5f);
                 // The water out in front of you, left to right: where the fish is, where your rod's leaning, and any treasure
-                fishTrack = Ui.Image(c, "FishTrack", mid, new Vector2(0, -74), new Vector2(W, 26), new Color(.03f, .1f, .2f, .8f));
+                fishTrack = Ui.Image(c, "FishTrack", mid, new Vector2(0, -74), new Vector2(W, 26), new Color(.03f, .1f, .2f, .9f));
                 Ui.Image(fishTrack.transform, "Middle", mid, Vector2.zero, new Vector2(2, 26), new Color(1, 1, 1, .15f));
                 fishChest = Ui.Image(fishTrack.transform, "Treasure", mid, Vector2.zero, new Vector2(16, 16), new Color(1f, .75f, .15f));
                 fishRod = Ui.Image(fishTrack.transform, "Rod", mid, Vector2.zero, new Vector2(10, 32), new Color(.4f, 1f, .55f));
                 fishMark = Ui.Image(fishTrack.transform, "Fish", mid, Vector2.zero, new Vector2(24, 12), new Color(1f, .85f, .3f));
                 // Brought in, then the strain on the line (its last stretch is the red)
                 var left = new Vector2(0, .5f);
-                var inBack = Ui.Image(c, "FishInBack", mid, new Vector2(0, -96), new Vector2(W, 7), new Color(0, 0, 0, .6f));
+                var inBack = Ui.Image(c, "FishInBack", mid, new Vector2(0, -96), new Vector2(W, 7), new Color(0, 0, 0, .85f));
                 fishMeter = Ui.Image(inBack.transform, "In", left, Vector2.zero, new Vector2(W, 7), new Color(.5f, .9f, 1f));
                 fishMeter.rectTransform.pivot = left;
-                var strainBack = Ui.Image(c, "FishStrainBack", mid, new Vector2(0, -110), new Vector2(W, 13), new Color(0, 0, 0, .6f));
+                var strainBack = Ui.Image(c, "FishStrainBack", mid, new Vector2(0, -110), new Vector2(W, 13), new Color(0, 0, 0, .85f));
                 fishStrain = Ui.Image(strainBack.transform, "Strain", left, Vector2.zero, new Vector2(W, 13), Color.green);
                 fishStrain.rectTransform.pivot = left;
                 var danger = Ui.Image(strainBack.transform, "Danger", new Vector2(1, .5f), Vector2.zero, new Vector2(W * (1 - FishingGame.DangerTension), 13), new Color(1, .2f, .15f, .35f));
                 danger.rectTransform.pivot = new Vector2(1, .5f);
-                fishHintBack = Ui.Image(c, "FishHintBack", mid, new Vector2(0, -150), new Vector2(660, 34), new Color(.03f, .05f, .1f, .6f));
+                fishHintBack = Ui.Image(c, "FishHintBack", mid, new Vector2(0, -150), new Vector2(660, 34), Ui.Backing);
                 fishHint = Ui.Text(c, "FishHint", mid, new Vector2(0, -150), new Vector2(620, 30), 18, TextAnchor.MiddleCenter, Color.white);
             }
             bool fight = f.stage == FishStage.Reeling;
@@ -314,7 +324,7 @@ namespace TideWall
         const int HotbarSlots = 7;
         const float HotbarSize = 52, HotbarGap = 6;
         static readonly string[] PadSlots = { "▲", "►", "▼", "◄", "" };
-        static readonly Color HotbarIdle = new(.03f, .05f, .1f, .55f), HotbarPicked = new(.98f, .8f, .3f, .85f);
+        static readonly Color HotbarIdle = new(.02f, .035f, .07f, .85f), HotbarPicked = new(.98f, .8f, .3f, .85f);
         readonly List<(Image bg, Image icon, TMP_Text key)> hotbar = new();
         Image endShade, promptBack;
         WaypointHud waypoint;
@@ -475,12 +485,13 @@ namespace TideWall
             waypoint.Update(p, gm, !p.IsOut && !p.IsDowned && !p.IsCaller && p.ShownMenu == null && gm.State == GameState.Playing, dt);
 
             bannerT -= dt; toastT -= dt; hitT -= dt;
-            float bannerA = Mathf.Clamp01(bannerT) * Mathf.Clamp01((bannerShown - bannerT) / .12f + .2f);   // a quick fade in, a slow fade out
+            float bannerA = Mathf.Clamp01(bannerT / .4f) * Mathf.Clamp01((bannerShown - bannerT) / .12f + .2f);   // a quick fade in, a short fade out
             SetAlpha(bannerTitle, bannerA); SetAlpha(bannerSub, bannerA);
-            bannerBack.color = new Color(.02f, .04f, .09f, bannerA * .38f);
+            bannerBack.color = new Color(.02f, .04f, .09f, Mathf.Clamp01(bannerA * 1.6f) * .85f);   // the band stays darker than the words while both fade
             float bannerPop = 1 + Mathf.Pow(Mathf.Clamp01(1 - (bannerShown - bannerT) / .25f), 2) * .25f;
             bannerTitle.rectTransform.localScale = new Vector3(bannerPop, bannerPop, 1);
             SetAlpha(toastText, Mathf.Clamp01(toastT));
+            var tb = Ui.Backing; tb.a *= Mathf.Clamp01(toastT); toastBack.color = tb;
             var hc = hitMarker.color; hc.a = Mathf.Clamp01(hitT / .15f); hitMarker.color = hc;
             // The markers pop, then settle: a weak point's bigger still, and a kill's is biggest
             hitMarker.rectTransform.localScale = Vector3.one * (hitBig + Mathf.Clamp01(hitT / .15f) * .5f);
@@ -493,6 +504,13 @@ namespace TideWall
             crossH.rectTransform.sizeDelta = new Vector2(spread, 2); crossV.rectTransform.sizeDelta = new Vector2(2, spread);
             bool cardsOpen = p.ShownMenu != null && p.ShownMenu.Layout == MenuLayout.Cards;
             Ui.Set(previewText, cardsOpen || gm.Level.HoldLook != null ? "" : gm.Waves.Preview);
+            if (previewShown != previewText.text)
+            {
+                // The line under the heading gets its own backing, just as wide as the words
+                previewShown = previewText.text;
+                previewBack.enabled = !string.IsNullOrEmpty(previewShown);
+                if (previewBack.enabled) { previewText.ForceMeshUpdate(); previewBack.rectTransform.sizeDelta = new Vector2(previewText.preferredWidth + 24, 24); }
+            }
             if (cardsOpen) { voteText.text = ""; voteLine = default; SetAlpha(bannerTitle, 0); SetAlpha(bannerSub, 0); bannerBack.color = Color.clear; }   // the cards have the screen
             bool cross = !p.IsOut && !p.IsCaller && p.ShownMenu == null && gm.State == GameState.Playing;
             crossH.enabled = crossV.enabled = cross;

@@ -13,6 +13,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.TestTools;
+using UnityEngine.Rendering.Universal;
 
 namespace TideWall.Tests
 {
@@ -581,6 +582,23 @@ namespace TideWall.Tests
             for (float t = 0; gm.Phases.Current.waves == 0 && t < 5; t += Time.unscaledDeltaTime) yield return null;
             Assert.AreEqual("Breach!", gm.Level.Waypoint(p, out var at), "in a fight it points at the gap");
             Assert.Less(Mathf.Abs(at.x - section.x), .1f);
+        }
+
+        [UnityTest]
+        public IEnumerator EachHudIsDrawnAfterPostInItsOwnStrip()
+        {
+            var a = JoinPad(); var b = JoinPad();
+            yield return Frames(4);
+            foreach (var p in new[] { a, b })
+            {
+                var hud = p.Cam.HudCamera;
+                Assert.AreEqual(p.Cam.Camera.rect, hud.rect, "the HUD covers its own player's strip");
+                Assert.IsFalse(hud.GetUniversalAdditionalCameraData().renderPostProcessing, "no bloom or grading on the HUD");
+                Assert.Contains(hud, p.Cam.Camera.GetUniversalAdditionalCameraData().cameraStack, "stacked on its player's camera");
+                Assert.AreEqual(PlayerCamera.HudLayer, p.Hud.gameObject.layer);
+                Assert.AreEqual(0, p.Cam.Camera.cullingMask & (1 << PlayerCamera.HudLayer), "the world camera leaves HUDs alone");
+            }
+            Assert.AreNotEqual(a.Cam.Camera.rect, b.Cam.Camera.rect);
         }
 
         [UnityTest]
