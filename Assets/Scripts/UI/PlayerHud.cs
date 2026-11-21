@@ -52,6 +52,7 @@ namespace TideWall
             blob = Ui.Radial(false); hole = Ui.Radial(true);
             // Overlays first (drawn underneath the HUD text)
             hurt = Ui.Fill(c, "Hurt", new Color(.8f, 0, 0, 0));
+            hurt.sprite = hole;   // a red rim, so you can still see what's hitting you
             tunnel = Ui.Fill(c, "Tunnel", Color.clear);
             tunnel.sprite = hole; tunnel.color = new Color(0, 0, 0, 0);
             for (int i = 0; i < 7; i++)
@@ -60,7 +61,8 @@ namespace TideWall
                 b.sprite = blob; inkBlots.Add(b);
             }
 
-            // Top-left: who you are and your health
+            // Top-left: who you are and your health (on a soft backing, drawn first)
+            Ui.Image(c, "ShadeStats", new Vector2(0, 1), Vector2.zero, new Vector2(440, 76), new Color(.03f, .05f, .1f, .28f));
             var tl = new Vector2(0, 1);
             Ui.Image(c, "Swatch", tl, new Vector2(18, -18), new Vector2(14, 14), col).rectTransform.pivot = tl;
             nameText = Ui.Text(c, "Name", tl, new Vector2(40, -12), new Vector2(300, 24), 18, TextAnchor.UpperLeft, Color.white);
@@ -80,7 +82,7 @@ namespace TideWall
             var shade = new Color(.03f, .05f, .1f, .2f);
             Ui.Image(c, "ShadeTop", new Vector2(.5f, 1), Vector2.zero, new Vector2(470, 76), shade);
             Ui.Image(c, "ShadeCoins", new Vector2(1, 1), Vector2.zero, new Vector2(184, 52), shade);
-            Ui.Image(c, "ShadeGuns", new Vector2(0, 0), Vector2.zero, new Vector2(350, 76), shade);
+            Ui.Image(c, "ShadeGuns", new Vector2(0, 0), Vector2.zero, new Vector2(350, 76), new Color(.03f, .05f, .1f, .55f));
 
             // Top-centre: phase, waves, wall
             var tc = new Vector2(.5f, 1);
@@ -120,10 +122,15 @@ namespace TideWall
                 key.rectTransform.pivot = new Vector2(0, 1);
                 hotbar.Add((bg, icon, key));
             }
+            promptBack = Ui.Image(c, "PromptBack", new Vector2(.5f, 0), new Vector2(0, 22), new Vector2(200, 32), new Color(.03f, .05f, .1f, .6f));
+            promptBack.rectTransform.pivot = new Vector2(.5f, 0);
             promptText = Ui.Text(c, "Prompt", new Vector2(.5f, 0), new Vector2(0, 24), new Vector2(700, 30), 18, TextAnchor.LowerCenter, new Color(1, .95f, .75f));
             promptText.rectTransform.pivot = new Vector2(.5f, 0);
 
+            waypoint = new WaypointHud(c);
+
             // Centre: banners, toasts, big state messages
+            bannerBack = Ui.Image(c, "BannerBack", new Vector2(.5f, .685f), Vector2.zero, new Vector2(4000, 120), new Color(.02f, .04f, .09f, 0));
             bannerTitle = Ui.Text(c, "BannerTitle", new Vector2(.5f, .72f), Vector2.zero, new Vector2(1000, 60), 40, TextAnchor.MiddleCenter, Color.white);
             bannerSub = Ui.Text(c, "BannerSub", new Vector2(.5f, .64f), Vector2.zero, new Vector2(900, 40), 18, TextAnchor.MiddleCenter, new Color(.9f, .92f, 1));
             toastText = Ui.Text(c, "Toast", new Vector2(.5f, .33f), Vector2.zero, new Vector2(800, 30), 17, TextAnchor.MiddleCenter, Color.white);
@@ -152,7 +159,14 @@ namespace TideWall
             killMarker.rectTransform.localRotation = Quaternion.Euler(0, 0, 45);
         }
 
-        public void ShowBanner(string title, string sub) { bannerTitle.text = title; bannerSub.text = sub; bannerT = 3.2f; }
+        /// <summary>A big message across the middle, on a dark band. Longer words stay up longer, so they can be read.</summary>
+        public void ShowBanner(string title, string sub)
+        {
+            bannerTitle.text = title; bannerSub.text = sub;
+            bannerT = bannerShown = Mathf.Clamp(2.6f + (sub?.Length ?? 0) / 28f, 3.2f, 7);
+        }
+        Image bannerBack;
+        float bannerShown = 1;
 
         public void Toast(string msg, Color color) { toastText.text = msg; toastText.color = color; toastT = 2.6f; }
 
@@ -302,7 +316,33 @@ namespace TideWall
         static readonly string[] PadSlots = { "▲", "►", "▼", "◄", "" };
         static readonly Color HotbarIdle = new(.03f, .05f, .1f, .55f), HotbarPicked = new(.98f, .8f, .3f, .85f);
         readonly List<(Image bg, Image icon, TMP_Text key)> hotbar = new();
-        Image endShade;
+        Image endShade, promptBack;
+        WaypointHud waypoint;
+        string shownPrompt = "";
+        float promptPop;
+
+        /// <summary>Tests: the words on this player's waypoint, or null when it isn't showing.</summary>
+        public string WaypointShowing => waypoint.Showing;
+
+        /// <summary>The Interact prompt sits on a dark pill sized to its words, and pops when it changes, so you
+        /// notice there's something to do here.</summary>
+        void UpdatePrompt(float dt)
+        {
+            string text = Prompt();
+            if (text != shownPrompt)
+            {
+                bool fresh = shownPrompt.Length == 0 || text.Length == 0 || text.Split(' ').Length < 2 || shownPrompt.Split('(')[0] != text.Split('(')[0];
+                shownPrompt = text;
+                promptText.text = text;
+                promptText.ForceMeshUpdate();
+                promptBack.rectTransform.sizeDelta = new Vector2(promptText.preferredWidth + 34, 32);
+                if (fresh && text.Length > 0) { promptPop = 1; Sfx.Play("ui", .18f, .1f); }
+            }
+            promptBack.enabled = text.Length > 0;
+            promptPop = Mathf.MoveTowards(promptPop, 0, dt * 6);
+            float s = 1 + promptPop * promptPop * .14f;
+            promptText.rectTransform.localScale = promptBack.rectTransform.localScale = new Vector3(s, s, 1);
+        }
 
         /// <summary>A picture of everything you can hold: your guns by their number, the melee weapon, and what you're carrying.</summary>
         void UpdateHotbar()
@@ -431,10 +471,15 @@ namespace TideWall
                                (p.CarryCount > 0 ? $"\n<color=#fde68a>Carrying {p.CarryCount} (weight {weight}/{Player.MaxCarry:0}) · {p.Glyph(Btn.Fire)} throw</color>" : "");
 
             UpdateCaller();
-            Ui.Set(promptText, Prompt());
+            UpdatePrompt(dt);
+            waypoint.Update(p, gm, !p.IsOut && !p.IsDowned && !p.IsCaller && p.ShownMenu == null && gm.State == GameState.Playing, dt);
 
             bannerT -= dt; toastT -= dt; hitT -= dt;
-            SetAlpha(bannerTitle, Mathf.Clamp01(bannerT)); SetAlpha(bannerSub, Mathf.Clamp01(bannerT));
+            float bannerA = Mathf.Clamp01(bannerT) * Mathf.Clamp01((bannerShown - bannerT) / .12f + .2f);   // a quick fade in, a slow fade out
+            SetAlpha(bannerTitle, bannerA); SetAlpha(bannerSub, bannerA);
+            bannerBack.color = new Color(.02f, .04f, .09f, bannerA * .38f);
+            float bannerPop = 1 + Mathf.Pow(Mathf.Clamp01(1 - (bannerShown - bannerT) / .25f), 2) * .25f;
+            bannerTitle.rectTransform.localScale = new Vector3(bannerPop, bannerPop, 1);
             SetAlpha(toastText, Mathf.Clamp01(toastT));
             var hc = hitMarker.color; hc.a = Mathf.Clamp01(hitT / .15f); hitMarker.color = hc;
             // The markers pop, then settle: a weak point's bigger still, and a kill's is biggest
@@ -448,7 +493,7 @@ namespace TideWall
             crossH.rectTransform.sizeDelta = new Vector2(spread, 2); crossV.rectTransform.sizeDelta = new Vector2(2, spread);
             bool cardsOpen = p.ShownMenu != null && p.ShownMenu.Layout == MenuLayout.Cards;
             Ui.Set(previewText, cardsOpen || gm.Level.HoldLook != null ? "" : gm.Waves.Preview);
-            if (cardsOpen) { voteText.text = ""; voteLine = default; SetAlpha(bannerTitle, 0); SetAlpha(bannerSub, 0); }   // the cards have the screen
+            if (cardsOpen) { voteText.text = ""; voteLine = default; SetAlpha(bannerTitle, 0); SetAlpha(bannerSub, 0); bannerBack.color = Color.clear; }   // the cards have the screen
             bool cross = !p.IsOut && !p.IsCaller && p.ShownMenu == null && gm.State == GameState.Playing;
             crossH.enabled = crossV.enabled = cross;
             fpsText.enabled = Settings.Current.showFps;
@@ -465,7 +510,10 @@ namespace TideWall
             killMarker.rectTransform.anchoredPosition = reticlePos;
             reticle.Update(p, gm, reticlePos, !p.IsOut && !p.IsDowned && !p.IsCaller && gm.State == GameState.Playing && (p.ShownMenu == null || p.ShownMenu.Layout == MenuLayout.List), dt);
 
-            hurt.color = new Color(.8f, 0, 0, Mathf.Clamp01(p.HurtFlash) * .6f + (p.IsDowned ? .25f : 0));
+            // Hit: the rim flashes. Low on health: it beats, faster the lower you are
+            float low = p.IsCaller || p.IsOut ? 0 : Mathf.Clamp01(1 - p.Hp / p.MaxHp / .3f);
+            float beat = low > 0 ? low * (.18f + .14f * Mathf.Pow(Mathf.Abs(Mathf.Sin(Time.unscaledTime * Mathf.Lerp(3, 6, low))), 6)) : 0;
+            hurt.color = new Color(.85f, 0, 0, Mathf.Clamp01(Mathf.Clamp01(p.HurtFlash) * .85f + (p.IsDowned ? .35f : beat)));
             tunnel.color = new Color(0, 0, 0, p.Statuses.Has(StatusType.Tunnel) ? .97f : 0);
             UpdateInk();
             UpdateMenu();

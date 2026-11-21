@@ -40,6 +40,7 @@ namespace TideWall
         {
             if (IsCaller) { CallerMove(move, yaw, dt); return Vector3.zero; }
             if (Fish.stage == FishStage.Reeling) move = Vector2.zero;   // the stick's working the rod
+            if (Fish.stage != FishStage.None) dash = false;
             if (Perch > 0) return Vector3.zero;   // up at the lamp
             if (IsOut || dt <= 0) return Vector3.zero;
             if (Noclip(move, dash, yaw, dt)) return Vector3.zero;
@@ -50,9 +51,11 @@ namespace TideWall
             if (grabbedBy != null || Statuses.Has(StatusType.Grabbed)) dir = Vector3.zero;
             if (IsDowned) { Gravity(dt, dir); return dir; }   // crawl slowly toward safety
             dashCd -= dt;
-            if (dash && dashCd <= 0 && dir.sqrMagnitude > .01f)
+            if (dash && dashCd <= 0 && grabbedBy == null && !Statuses.Has(StatusType.Grabbed))
             {
-                dashT = db.dashSeconds; dashCd = db.dashCooldown / (1 + (SpeedBonus - 1) * 2); dashDir = dir.normalized;
+                // Standing still, a dash goes the way you're looking: the button always does something
+                var way = dir.sqrMagnitude > .01f ? dir : Quaternion.Euler(0, yaw, 0) * Vector3.forward;
+                dashT = db.dashSeconds; dashCd = db.dashCooldown / (1 + (SpeedBonus - 1) * 2); dashDir = way.normalized;
                 if (Simulated) Fx.Smoke(transform.position, 4, .3f, new Color(.9f, .85f, .7f, .5f));
             }
             Vector3 vel = dir * db.playerSpeed * SpeedMultiplier();

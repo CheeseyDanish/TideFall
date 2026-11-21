@@ -73,6 +73,26 @@ namespace TideWall
         public virtual void OnFishCaught(FishDef fish) { }
         public virtual void OnPlayerDown(Player p) { }
 
+        /// <summary>
+        /// The HUD's waypoint: the next thing this player ought to do, in a few words, and where it is. Null when
+        /// there's nothing in particular (the fight is all around). Runs on online clients too, so it reads only what
+        /// they mirror (phase, wall, the level's own net state, tagged objects).
+        /// </summary>
+        public virtual string Waypoint(Player p, out Vector3 at) { at = default; return null; }
+
+        /// <summary>The nearest live object of a kind to a point (null if none).</summary>
+        protected static T Nearest<T>(Vector3 from, Predicate<T> ok = null) where T : Component
+        {
+            T best = null; float bd = float.MaxValue;
+            foreach (var t in FindObjectsByType<T>())
+            {
+                if (!t || (ok != null && !ok(t))) continue;
+                float d = (t.transform.position - from).sqrMagnitude;
+                if (d < bd) { bd = d; best = t; }
+            }
+            return best;
+        }
+
         /// <summary>Online: anything about the level the host's snapshots carry beyond the shared state.</summary>
         public virtual void WriteNet(BinaryWriter w) { }
         public virtual void ReadNet(BinaryReader r) { }

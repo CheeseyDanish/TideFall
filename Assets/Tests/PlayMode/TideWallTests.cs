@@ -374,8 +374,11 @@ namespace TideWall.Tests
             Assert.Greater(c.clientId, 0, "welcomed");
             var join = NetIO.Begin(Msg.Join); join.Write(7); join.Write("Test pad");
             c.Send(Channel.Reliable, join);
-            yield return Until(c, () => c.assigned >= 0 && c.snapshots > 0, 5);
+            yield return Until(c, () => c.assigned >= 0, 5);
             Assert.GreaterOrEqual(c.assigned, 0, "got a player slot");
+            // (a snapshot from before the join can arrive with the slot: wait for ones sent after it)
+            int before = c.snapshots;
+            yield return Until(c, () => c.snapshots > before + 1, 5);
             Assert.AreEqual(2, c.playersInSnapshot, "snapshots carry both players");
             var remote = gm.Players.ByIndex(c.assigned);
             Assert.NotNull(remote);
@@ -554,6 +557,47 @@ namespace TideWall.Tests
             gm.Team.Apply(gm.DB.upgrades.Find(u => u.kind == UpgradeKind.RepairWall));
             Assert.AreEqual(0, gm.Wall.BreachCount, "repairs rebuild breached sections");
             Assert.NotNull(drowner);
+        }
+
+        IEnumerator Seconds(float s) { for (float t = 0; t < s; t += Time.unscaledDeltaTime) yield return null; }
+
+        [UnityTest]
+        public IEnumerator TheWaypointShowsWhatToDoNext()
+        {
+            var p = JoinPad();
+            JoinPad();   // a second sailor, so one being ready doesn't end the morning
+            yield return Frames(3);
+            Assert.IsTrue(gm.Phases.Current.endWhenAllReady, "the run starts in a morning");
+            p.Place(new Vector3(-40, 0, -20));
+            yield return Seconds(.6f);
+            Assert.AreEqual("Ready? Ring the bell", p.Hud.WaypointShowing, "in the morning it points at the bell");
+            p.Ready = true;
+            yield return Seconds(.6f);
+            Assert.IsNull(p.Hud.WaypointShowing, "once you're ready there's nothing to point at");
+            var section = gm.Wall.Sections.Find(sec => Mathf.Abs(sec.x) < 3);
+            gm.Wall.Damage(section.max + 1, new Vector3(section.x, 0, 1));
+            Assert.IsNull(gm.Level.Waypoint(p, out _), "a breach in the morning isn't a fight");
+            foreach (var pl in gm.Players.All) pl.Ready = true;
+            for (float t = 0; gm.Phases.Current.waves == 0 && t < 5; t += Time.unscaledDeltaTime) yield return null;
+            Assert.AreEqual("Breach!", gm.Level.Waypoint(p, out var at), "in a fight it points at the gap");
+            Assert.Less(Mathf.Abs(at.x - section.x), .1f);
+        }
+
+        [UnityTest]
+        public IEnumerator ADashWithNoStickGoesTheWayYouLook()
+        {
+            var pad = AddPad();
+            var p = gm.Players.Join(new InputDevice[] { pad });
+            yield return Frames(3);
+            p.Place(new Vector3(0, 0, -15));
+            yield return Frames(2);
+            var before = p.transform.position;
+            yield return Tap(pad, GamepadButton.LeftStick);
+            for (float t = 0; t < gm.DB.dashSeconds + .15f; t += Time.deltaTime) yield return null;
+            var moved = p.transform.position - before; moved.y = 0;
+            var look = Quaternion.Euler(0, p.Yaw, 0) * Vector3.forward;
+            Assert.Greater(moved.magnitude, 1, "the dash went somewhere");
+            Assert.Greater(Vector3.Dot(moved.normalized, look), .9f, "and it went forward");
         }
 
         [UnityTest]

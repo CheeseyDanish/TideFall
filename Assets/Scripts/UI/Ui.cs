@@ -21,10 +21,12 @@ namespace TideWall
                 if (shadowed != null) return shadowed;
                 shadowed = new Material(Font.material) { name = "Font Shadowed" };
                 shadowed.EnableKeyword("UNDERLAY_ON");
-                shadowed.SetColor("_UnderlayColor", new Color(0, 0, 0, .75f));
-                shadowed.SetFloat("_UnderlayOffsetX", .6f);
-                shadowed.SetFloat("_UnderlayOffsetY", -.6f);
-                shadowed.SetFloat("_UnderlaySoftness", .25f);
+                // A soft dark halo, a little low and to the right: reads on white sand and bright sky
+                shadowed.SetColor("_UnderlayColor", new Color(.01f, .02f, .05f, .8f));
+                shadowed.SetFloat("_UnderlayOffsetX", .45f);
+                shadowed.SetFloat("_UnderlayOffsetY", -.55f);
+                shadowed.SetFloat("_UnderlayDilate", .35f);
+                shadowed.SetFloat("_UnderlaySoftness", .5f);
                 return shadowed;
             }
         }

@@ -105,6 +105,8 @@ Net.Host / Net.Client            online play (DontDestroyOnLoad, survive "try ag
 - Shots in first person leave from a point bottom-right of the eyes (`Player.MuzzlePosition`) so tracers line up with the view model.
 - FOV: the setting is the vertical FOV on a 16:9 screen; wider split-screen strips keep its horizontal width (`PlayerCamera.FirstPersonFov`).
 - **Reload minigames** (`Players/ReloadGame.cs`): a plain class the (host-side) player owns while reloading: `Begin(ReloadDef, time, mag)`, `Update(dt, ref ammo, mag)` (true when done; per-round styles load into `ammo`), `Press`, `Release`. `Player.StartReload/FinishReload` wire it to the Reload button (press, and release edge for Pressure); `PerfectBonus` multiplies gun damage until the magazine is empty. Numbers: `GameDatabase.reloads` (`ReloadDef`, the 2D game's RELOADS) and `GunDef.reloadStyle`. Online, `NetPlayerState` carries the game (`ReloadGame.Write/Read`), the bonus and the combo so a client's HUD draws the same thing.
+- **Waypoint** (`UI/WaypointHud.cs`, a plain class the `PlayerHud` owns): asks `Level.Waypoint(player, out at)` four times a second and draws a marker at that point in the player's own viewport, clamped to the edge with an arrow when it's off screen or behind. Levels answer from state clients mirror too (phase, wall sections, `Ready`, the level's `WriteNet`, `NetId`-tagged objects), so it works online without new messages. `Level.Nearest<T>` finds the nearest live object of a kind.
+- **Post-processing** (`Assets/Settings/TideWallVolume.asset`, every scene's global Volume): bloom, ACES tonemapping, colour adjustments, white balance, split toning and a vignette. Setup (`TideWallSetup.PostProfile`) rebuilds it whenever an effect is missing; the effects must be saved as sub-assets of the profile, or the asset keeps empty slots and renders nothing (which it did until this was fixed).
 - **Reticle HUD** (`UI/ReticleHud.cs`): the reload widget, low-ammo / RELOAD hint, Perfect tag and the combo counter, positioned at the reticle (screen centre in first person, the aim point from above).
 - **Kill combos**: `Player.OnKill` chains kills within `comboWindow`; bonus sand dollars/XP per step (`comboSandDollars`, `comboXp`, capped at `comboMax`). `Player.Combo`, `ComboLeft`, `BestCombo`.
 - `ViewModel` animates only from player state (ammo dropping = recoil, `SwingT`, `ReloadProgress`), so it works for online clients too.
@@ -232,7 +234,7 @@ Run these from the repo root. The `unity` CLI picks up the editor version from `
 |---|---|
 | Setup / compile check | `unity run . -- -executeMethod TideWall.EditorTools.TideWallSetup.Run -logFile Logs/setup.log` |
 | Reset data assets to code defaults | `unity run . -- -executeMethod TideWall.EditorTools.TideWallSetup.ResetData -logFile Logs/reset.log` |
-| Play-mode tests (73) | `unity test . --mode PlayMode --output Logs/TestResults.xml` |
+| Play-mode tests (101) | `unity test . --mode PlayMode --output Logs/TestResults.xml` |
 | Windows build | `unity run . -- -executeMethod TideWall.EditorTools.BuildScript.Windows -logFile Logs/build.log` → `Builds/Windows/TideWall.exe` |
 | Screenshot tour | `Builds/Windows/TideWall.exe -tidewall-capture Captures -screen-width 1600 -screen-height 900 -screen-fullscreen 0` |
 | Online check: host | `Builds/Windows/TideWall.exe -tidewall-host-demo 60 -screen-width 960 -screen-height 540 -screen-fullscreen 0` |

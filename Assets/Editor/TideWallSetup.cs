@@ -37,6 +37,7 @@ namespace TideWall.EditorTools
             AssetDatabase.Refresh();
             GlyphImport();
             Library();
+            PostProfile();
             Scene();
             Settings();
             AssetDatabase.SaveAssets();
@@ -226,19 +227,54 @@ namespace TideWall.EditorTools
             if (!File.Exists(LighthouseBaker.ScenePath)) LighthouseBaker.Rebuild();
         }
 
+        public const string VolumePath = "Assets/Settings/TideWallVolume.asset";
+
+        /// <summary>
+        /// The look every scene's Volume shares: bloom on the lamps and torches, a filmic curve, warm light and cool
+        /// shadows, a soft vignette. Its effects must be saved inside the profile asset itself (sub-assets); an older
+        /// setup only added them in memory, which left the asset with four empty slots and no post-processing at all.
+        /// Rebuilt whenever an effect is missing; the asset (and so every scene's reference to it) stays the same file.
+        /// </summary>
+        /// <summary>Set to rebuild the profile even when it's whole (after changing the numbers below).</summary>
+        public static bool Rebuild;
+        [UnityEditor.MenuItem("TideWall/Rebuild Post-Processing")]
+        public static void RebuildPostProfile() { Rebuild = true; try { PostProfile(); } finally { Rebuild = false; } }
+
+        public static VolumeProfile PostProfile()
+        {
+            var profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(VolumePath);
+            if (profile == null) { profile = ScriptableObject.CreateInstance<VolumeProfile>(); AssetDatabase.CreateAsset(profile, VolumePath); }
+            bool whole = !Rebuild && profile.components.Count == 6 && !profile.components.Exists(c => c == null || !AssetDatabase.IsSubAsset(c));
+            if (whole) return profile;
+            foreach (var old in AssetDatabase.LoadAllAssetsAtPath(VolumePath))
+                if (old != profile) Object.DestroyImmediate(old, true);
+            profile.components.Clear();
+            T Add<T>() where T : VolumeComponent
+            {
+                var c = profile.Add<T>(true);
+                c.name = typeof(T).Name;
+                c.hideFlags = HideFlags.HideInInspector | HideFlags.HideInHierarchy;
+                AssetDatabase.AddObjectToAsset(c, profile);
+                return c;
+            }
+            var bloom = Add<Bloom>(); bloom.threshold.Override(1.3f); bloom.intensity.Override(.45f); bloom.scatter.Override(.6f);   // only real lights glow: sunlit sand mustn't haze the HUD
+            var tone = Add<Tonemapping>(); tone.mode.Override(TonemappingMode.ACES);
+            var color = Add<ColorAdjustments>(); color.postExposure.Override(.4f); color.contrast.Override(12); color.saturation.Override(10);
+            var white = Add<WhiteBalance>(); white.temperature.Override(6);
+            var split = Add<SplitToning>(); split.shadows.Override(new Color(.42f, .5f, .62f)); split.highlights.Override(new Color(1f, .88f, .7f)); split.balance.Override(-20);
+            var vig = Add<Vignette>(); vig.intensity.Override(.26f); vig.smoothness.Override(.45f);
+            EditorUtility.SetDirty(profile);
+            AssetDatabase.SaveAssets();
+            return profile;
+        }
+
         static void NewScene()
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var post = new GameObject("Post Processing");
             var vol = post.AddComponent<Volume>();
             vol.isGlobal = true;
-            var profile = ScriptableObject.CreateInstance<VolumeProfile>();
-            var bloom = profile.Add<Bloom>(true); bloom.intensity.Override(.6f); bloom.threshold.Override(1.1f);
-            var tone = profile.Add<Tonemapping>(true); tone.mode.Override(TonemappingMode.ACES);
-            var color = profile.Add<ColorAdjustments>(true); color.saturation.Override(12); color.postExposure.Override(.15f);
-            var vig = profile.Add<Vignette>(true); vig.intensity.Override(.22f);
-            AssetDatabase.CreateAsset(profile, "Assets/Settings/TideWallVolume.asset");
-            vol.sharedProfile = profile;
+            vol.sharedProfile = PostProfile();
             EditorSceneManager.SaveScene(scene, ScenePath);
         }
 

@@ -221,6 +221,23 @@ namespace TideWall
             return from;
         }
 
+        public override string Waypoint(Player p, out Vector3 at)
+        {
+            at = default;
+            var pos = p.transform.position;
+            if (cleared) { if (!exit || Stage.objective == ObjectiveKind.Heart) return null; at = exit.transform.position + Vector3.up * 2; return "The way on"; }
+            Objective best = null; float bd = float.MaxValue;
+            foreach (var o in objectives)
+            {
+                if (!o || o.Done) continue;
+                float d = (o.transform.position - pos).sqrMagnitude;
+                if (d < bd) { bd = d; best = o; }
+            }
+            if (best == null) return null;
+            at = best.transform.position + Vector3.up * 2;
+            return Stage.objectiveText;
+        }
+
         public override Vector3 FlyerTarget(Vector3 from)
         {
             var goal = Goal(from, 0, out var kind);

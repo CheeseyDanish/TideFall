@@ -235,7 +235,7 @@ A boss rises in the direction the Caller is looking. Until the first tide starts
 ## Players
 - **The sailor is animated**: legs stride with your speed, the gun arm aims where you look, the other arm swings the melee weapon in its style, both arms go up to carry, the head follows your gaze, you lean into a dash and crawl when down.
 - **Health 100** (+ Sea Legs, + Vigor). At 0 you're **down**: you crawl and bleed out over 30 s. A teammate holding Interact next to you for 2 s revives you at 40%. Bleed out and you're back at the start of the next phase.
-- **Dash** (short burst). Carrying weight and wading slow you.
+- **Dash** (short burst), the way you're moving, or the way you're looking if you're standing still. Carrying weight and wading slow you.
 - **Carry**: pick up corpses and gas cans, stacked up to weight 3. In first person you pick up **what you're looking at** (within 4.5 m); otherwise the nearest thing. **Fire throws** the top item. A corpse thrown into the fishmonger's cart sells itself. Corpses lie on the sand (never sunk into it).
 - **Grabbed** (croc/octopus): mash any button to break free, or get a teammate to hit the grabber.
 
@@ -433,6 +433,11 @@ Split screen: 1 player full screen · 2 stacked · 3–4 in quarters (with 3, th
 
 ## HUD
 Top-left: name, health, **level + XP bar** (unspent points and "MOD!" when one's waiting). Top-centre: phase, wave, creatures left, **powerplant bar** and **wall sections** (breaches in red), the tidal card vote timer. Top-right: **sand dollars** (icon + number) and active **tidal cards** with waves left. Bottom: weapons, ammo, prompts.
+
+- **The waypoint** always points at the next thing to do (`Level.Waypoint`): a gold diamond over it with a few words and the distance, or at the screen's edge with an arrow when it's out of view. It steps aside once you're within 4 m (the Interact prompt takes over) and while a menu's open, and flashes red when it's urgent (its words end in "!"). Part I: **Breach!** during a fight, **Sell to the fishmonger** while carrying, **Ready? Ring the bell** in the morning until you have. The Last Light: render what you carry for oil, **Salvage** at low tide, **Defend the tower!** below 35% at night, and the nearest fishing spot when oil runs low. Part II: the nearest unfinished objective, then the way on.
+- **The Interact prompt** sits on a dark pill and pops (with a soft tick) when there's something new to do.
+- **Banners** cross the middle on a dark band, pop in, and stay up longer when there's more to read (3.2–7 s).
+- **Getting hurt** flashes a red rim round the screen; below 30% health it beats like a pulse, faster the lower you are.
 
 ## Main menu
 A still picture from the upper room of the **keep**, through its big arched window: the town, the wall, the morning beach with beach volleyball, umbrellas, sandcastles, gulls overhead and shark fins circling offshore; torches, a map table and a chest of sand dollars in the room. It's the 3D version of the 2D game's shop screen.

@@ -110,6 +110,25 @@ namespace TideWall
             return Arena.WallTarget(from.x, radius);
         }
 
+        ReadyBell bell;
+
+        public override string Waypoint(Player p, out Vector3 at)
+        {
+            at = default;
+            var ph = GameManager.I.Phases.Current;
+            if (ph == null) return null;
+            var pos = p.transform.position;
+            // A gap in the wall is the one place that matters in a fight
+            if (ph.waves > 0 && wall.NearestBreach(pos.x, out float bx)) { at = new Vector3(bx, 1.5f, Arena.WallZ); return "Breach!"; }
+            if (p.CarryCount > 0 && fishmonger) { at = fishmonger.transform.position + Vector3.up * 2; return "Sell to the fishmonger"; }
+            if (ph.endWhenAllReady && !p.Ready)
+            {
+                if (!bell) bell = FindAnyObjectByType<ReadyBell>();
+                if (bell) { at = bell.transform.position + Vector3.up * 1.5f; return "Ready? Ring the bell"; }
+            }
+            return null;
+        }
+
         protected override void Update()
         {
             base.Update();
