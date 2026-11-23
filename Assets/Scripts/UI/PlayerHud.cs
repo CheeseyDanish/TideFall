@@ -114,10 +114,12 @@ namespace TideWall
             gunText = Ui.Text(c, "Gun", bl, new Vector2(18, 16), new Vector2(520, 92), 16, TextAnchor.LowerLeft, Color.white);
             gunText.rectTransform.pivot = bl;
 
-            // Bottom-centre: the hotbar, and what Interact does here
+            // Bottom-centre: the hotbar (in its own group, put away while a menu's open), and what Interact does here
+            hotbarRoot = Ui.Image(c, "Hotbar", new Vector2(.5f, .5f), Vector2.zero, Vector2.zero, Color.clear).rectTransform;
+            hotbarRoot.anchorMin = Vector2.zero; hotbarRoot.anchorMax = Vector2.one; hotbarRoot.offsetMin = hotbarRoot.offsetMax = Vector2.zero;
             for (int i = 0; i < HotbarSlots; i++)
             {
-                var bg = Ui.Image(c, "HotbarSlot", new Vector2(.5f, 0), new Vector2(0, 62), new Vector2(HotbarSize, HotbarSize), HotbarIdle);
+                var bg = Ui.Image(hotbarRoot, "HotbarSlot", new Vector2(.5f, 0), new Vector2(0, 62), new Vector2(HotbarSize, HotbarSize), HotbarIdle);
                 bg.rectTransform.pivot = new Vector2(.5f, 0);
                 var icon = Ui.Image(bg.transform, "Icon", new Vector2(.5f, .5f), Vector2.zero, new Vector2(HotbarSize - 8, HotbarSize - 8), Color.white);
                 var key = Ui.Text(bg.transform, "Key", new Vector2(0, 1), new Vector2(4, -2), new Vector2(26, 16), 12, TextAnchor.UpperLeft, new Color(1, 1, 1, .85f));
@@ -131,6 +133,9 @@ namespace TideWall
 
 
             // Centre: banners, toasts, big state messages
+            // (the centre message's band goes under the banner, so a banner's words are never covered)
+            endBack = Ui.Image(c, "Center Back", new Vector2(.5f, .5f), Vector2.zero, new Vector2(4000, 100), new Color(.02f, .035f, .07f, .78f));
+            endBack.enabled = false;
             bannerBack = Ui.Image(c, "BannerBack", new Vector2(.5f, .685f), Vector2.zero, new Vector2(4000, 120), new Color(.02f, .04f, .09f, 0));
             bannerTitle = Ui.Text(c, "BannerTitle", new Vector2(.5f, .72f), Vector2.zero, new Vector2(1000, 60), 40, TextAnchor.MiddleCenter, Color.white);
             bannerSub = Ui.Text(c, "BannerSub", new Vector2(.5f, .64f), Vector2.zero, new Vector2(900, 40), 18, TextAnchor.MiddleCenter, new Color(.9f, .92f, 1));
@@ -326,13 +331,33 @@ namespace TideWall
         static readonly string[] PadSlots = { "▲", "►", "▼", "◄", "" };
         static readonly Color HotbarIdle = new(.02f, .035f, .07f, .85f), HotbarPicked = new(.98f, .8f, .3f, .85f);
         readonly List<(Image bg, Image icon, TMP_Text key)> hotbar = new();
+        RectTransform hotbarRoot;
+        Image endBack;
+        string centerShown;
         Image endShade, promptBack;
         WaypointHud waypoint;
+        static readonly Vector3[] corners = new Vector3[4];
+
+        /// <summary>Where a banner's band and words are (canvas y, low to high), while one's showing; (0, 0) otherwise.</summary>
+        (float, float) BannerBand()
+        {
+            if (bannerT <= .05f || bannerTitle.color.a <= .02f) return (0, 0);
+            var canvas = (RectTransform)hotbarRoot.parent;
+            float lo = float.MaxValue, hi = float.MinValue;
+            foreach (var r in new[] { bannerBack.rectTransform, bannerTitle.rectTransform, bannerSub.rectTransform })
+            {
+                r.GetWorldCorners(corners);
+                foreach (var corner in corners) { float y = canvas.InverseTransformPoint(corner).y; lo = Mathf.Min(lo, y); hi = Mathf.Max(hi, y); }
+            }
+            return (lo, hi);
+        }
         string shownPrompt = "";
         float promptPop;
 
         /// <summary>Tests: the words on this player's waypoint, or null when it isn't showing.</summary>
         public string WaypointShowing => waypoint.Showing;
+        /// <summary>Tests: the hotbar's out (it's put away while a menu is open).</summary>
+        public bool HotbarShowing => hotbarRoot.gameObject.activeSelf;
 
         /// <summary>The Interact prompt sits on a dark pill sized to its words, and pops when it changes, so you
         /// notice there's something to do here.</summary>
@@ -482,7 +507,10 @@ namespace TideWall
 
             UpdateCaller();
             UpdatePrompt(dt);
-            waypoint.Update(p, gm, !p.IsOut && !p.IsDowned && !p.IsCaller && p.ShownMenu == null && gm.State == GameState.Playing, dt);
+            var (avoidMin, avoidMax) = BannerBand();
+            waypoint.Update(p, gm, !p.IsOut && !p.IsDowned && !p.IsCaller && p.ShownMenu == null && gm.State == GameState.Playing, dt, avoidMin, avoidMax);
+            bool menuUp = p.ShownMenu != null;
+            if (hotbarRoot.gameObject.activeSelf == menuUp) hotbarRoot.gameObject.SetActive(!menuUp);   // the menu has the bottom of the screen
 
             bannerT -= dt; toastT -= dt; hitT -= dt;
             float bannerA = Mathf.Clamp01(bannerT / .4f) * Mathf.Clamp01((bannerShown - bannerT) / .12f + .2f);   // a quick fade in, a short fade out
@@ -490,8 +518,9 @@ namespace TideWall
             bannerBack.color = new Color(.02f, .04f, .09f, Mathf.Clamp01(bannerA * 1.6f) * .85f);   // the band stays darker than the words while both fade
             float bannerPop = 1 + Mathf.Pow(Mathf.Clamp01(1 - (bannerShown - bannerT) / .25f), 2) * .25f;
             bannerTitle.rectTransform.localScale = new Vector3(bannerPop, bannerPop, 1);
-            SetAlpha(toastText, Mathf.Clamp01(toastT));
-            var tb = Ui.Backing; tb.a *= Mathf.Clamp01(toastT); toastBack.color = tb;
+            float toastA = menuUp ? 0 : Mathf.Clamp01(toastT);   // (nor does a toast show through a menu)
+            SetAlpha(toastText, toastA);
+            var tb = Ui.Backing; tb.a *= toastA; toastBack.color = tb;
             var hc = hitMarker.color; hc.a = Mathf.Clamp01(hitT / .15f); hitMarker.color = hc;
             // The markers pop, then settle: a weak point's bigger still, and a kill's is biggest
             hitMarker.rectTransform.localScale = Vector3.one * (hitBig + Mathf.Clamp01(hitT / .15f) * .5f);
@@ -536,6 +565,13 @@ namespace TideWall
             UpdateInk();
             UpdateMenu();
             Ui.Set(centerText, CenterMessage());
+            if (centerShown != centerText.text)
+            {
+                // The big messages (game over, you're down) sit on their own dark band: the end tints alone can be pale
+                centerShown = centerText.text;
+                endBack.enabled = !string.IsNullOrEmpty(centerShown);
+                if (endBack.enabled) { centerText.ForceMeshUpdate(); endBack.rectTransform.sizeDelta = new Vector2(4000, centerText.preferredHeight + 56); }
+            }
             endShade.color = gm.State == GameState.GameOver ? gm.Level.GameOverTint(p) : Color.clear;
         }
 

@@ -17,7 +17,17 @@ namespace TideWall
         public static readonly string[] DisplayModeNames = { "Fullscreen", "Exclusive fullscreen", "Windowed" };
         public static readonly int[] FpsCaps = { 0, 30, 60, 120, 144, 165, 240 };
         static UniversalRenderPipelineAsset runtimeAsset;
-        static bool menuBoost;
+        static bool menuBoost, background;
+
+        /// <summary>
+        /// The window's lost focus: draw at most 20 frames a second until it's back. Saves the GPU, and keeps a game left
+        /// running behind a locked screen from hammering a display it no longer owns.
+        /// </summary>
+        public static bool Background
+        {
+            get => background;
+            set { if (background == value) return; background = value; ApplyFrameRate(Settings.Current); }
+        }
 
         /// <summary>
         /// The main menu is one still view, so it can afford more: while it's shown the game renders at (at least) 2x
@@ -51,8 +61,7 @@ namespace TideWall
 
         public static void Apply(Settings s)
         {
-            QualitySettings.vSyncCount = s.vsync ? 1 : 0;
-            Application.targetFrameRate = s.vsync ? -1 : s.fpsCap > 0 ? s.fpsCap : -1;
+            ApplyFrameRate(s);
             if (!Application.isEditor && !Application.isBatchMode)
             {
                 var mode = s.displayMode switch { 1 => FullScreenMode.ExclusiveFullScreen, 2 => FullScreenMode.Windowed, _ => FullScreenMode.FullScreenWindow };
@@ -66,6 +75,13 @@ namespace TideWall
             ApplyVolume(s);
             var sun = GameManager.I != null && GameManager.I.World != null ? GameManager.I.World.sun : null;
             if (sun != null) sun.shadows = s.shadows == 0 ? LightShadows.None : s.shadows == 1 ? LightShadows.Hard : LightShadows.Soft;
+        }
+
+        static void ApplyFrameRate(Settings s)
+        {
+            if (background && !Application.isEditor && !Application.isBatchMode) { QualitySettings.vSyncCount = 0; Application.targetFrameRate = 20; return; }
+            QualitySettings.vSyncCount = s.vsync ? 1 : 0;
+            Application.targetFrameRate = s.vsync ? -1 : s.fpsCap > 0 ? s.fpsCap : -1;
         }
 
         /// <summary>Built game only: work on a copy of the pipeline asset so nothing on disk changes.</summary>

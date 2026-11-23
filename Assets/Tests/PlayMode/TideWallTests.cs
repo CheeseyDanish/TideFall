@@ -585,6 +585,20 @@ namespace TideWall.Tests
         }
 
         [UnityTest]
+        public IEnumerator AMenuPutsTheHotbarAway()
+        {
+            var p = JoinPad();
+            yield return Frames(3);
+            Assert.IsTrue(p.Hud.HotbarShowing);
+            p.OpenMenu(Menus.FieldGuide(p));
+            yield return Frames(2);
+            Assert.IsFalse(p.Hud.HotbarShowing, "the menu has the bottom of the screen");
+            p.CloseMenu();
+            yield return Frames(2);
+            Assert.IsTrue(p.Hud.HotbarShowing, "and it's back once the menu closes");
+        }
+
+        [UnityTest]
         public IEnumerator EachHudIsDrawnAfterPostInItsOwnStrip()
         {
             var a = JoinPad(); var b = JoinPad();

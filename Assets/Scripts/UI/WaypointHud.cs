@@ -38,7 +38,8 @@ namespace TideWall
             root.gameObject.SetActive(false);
         }
 
-        public void Update(Player p, GameManager gm, bool allowed, float dt)
+        /// <param name="avoidMin">With avoidMax: a band of the screen (canvas y) to keep out of, such as a banner's words.</param>
+        public void Update(Player p, GameManager gm, bool allowed, float dt, float avoidMin = 0, float avoidMax = 0)
         {
             if ((refreshT -= dt) <= 0)
             {
@@ -71,6 +72,8 @@ namespace TideWall
                 float fit = Mathf.Min(sideRoom / Mathf.Max(1, Mathf.Abs(d.x)), half / Mathf.Max(1, Mathf.Abs(d.y)));
                 pos = new Vector2(d.x * Mathf.Min(1, fit), mid + d.y * Mathf.Min(1, fit));
             }
+            // A banner's up: step below its words rather than sit on them
+            if (avoidMax > avoidMin && pos.y > avoidMin - 34 && pos.y < avoidMax + 14) pos.y = Mathf.Max(bottom, avoidMin - 34);
             root.anchoredPosition = pos;
 
             bool urgent = what.EndsWith("!");
@@ -99,7 +102,10 @@ namespace TideWall
             }
             // Near the bottom edge the words go above the marker, so they stay on screen
             float below = pos.y < bottom + 30 ? 26 : -26;
-            label.rectTransform.anchoredPosition = back.rectTransform.anchoredPosition = new Vector2(0, below);
+            // At the side edges the words slide inwards, so none of them are cut off
+            float labelHalf = back.rectTransform.sizeDelta.x / 2, room = size.x / 2 - 10;
+            float slide = Mathf.Clamp(0, -room + labelHalf - pos.x, room - labelHalf - pos.x);
+            label.rectTransform.anchoredPosition = back.rectTransform.anchoredPosition = new Vector2(slide, below);
         }
     }
 }

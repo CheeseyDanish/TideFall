@@ -46,7 +46,7 @@ the epigraphs and endings may hint, never explain.
 ## 4. In-game text (HUD, banners, prompts, toasts)
 | What | File |
 |---|---|
-| Waypoint words (Breach!, Ready? Ring the bell, Salvage, Defend the tower!…) | each level's `Waypoint` (`World.cs`, `Lighthouse.cs`, `Expedition.cs`) |
+| Waypoint words (Breach!, Ready? Ring the bell, Salvage, Defend the tower!, Light's out: fish for oil!…) | each level's `Waypoint` (`World.cs`, `Lighthouse.cs`, `Expedition.cs`) |
 | HUD: phase line, powerplant/wall line, level, guns-holstered note, vote reminder, game over / RUN OVER, "You're down!", controller disconnected | `Assets/Scripts/UI/PlayerHud.cs` (`Update()`, `CenterMessage()`) |
 | What Interact does ("Shop", "Sell 2 corpses (+30)", "Ring the bell", "Pick up…") | each `Prompt()` in `Assets/Scripts/World/`: `ShopKiosk.cs`, `Fishmonger.cs`, `HotdogStand.cs`, `ReadyBell.cs`, `FoodPickup.cs`, `Carryable.cs`, `Corpse.cs`, `GasCan.cs` |
 | Player toasts: level up, mods fitted, respec, guns locked, view switched, building, interceptions | `Assets/Scripts/Players/Player.*.cs` (search `Toast(`; mostly `Player.Progression.cs`, `Player.Combat.cs`, `Player.Building.cs`), `Assets/Scripts/World/SandDollarPickup.cs` |

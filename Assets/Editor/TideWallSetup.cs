@@ -313,6 +313,10 @@ namespace TideWall.EditorTools
             PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
             PlayerSettings.resizableWindow = true;
             PlayerSettings.runInBackground = true;
+            // Direct3D 11 first: it recovers when Windows takes the display away (lock screen, sleep, a driver reset),
+            // where a lost Direct3D 12 device ends the game. 12 stays as the fallback
+            PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.StandaloneWindows64, false);
+            PlayerSettings.SetGraphicsAPIs(BuildTarget.StandaloneWindows64, new[] { GraphicsDeviceType.Direct3D11, GraphicsDeviceType.Direct3D12 });
         }
     }
 

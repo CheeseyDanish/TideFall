@@ -126,6 +126,20 @@ namespace TideWall
 
         void OnDestroy() { if (I == this) I = null; }
 
+        static bool? scripted;
+        /// <summary>Started by a capture, demo or join script (-tidewall-…): those run unattended in a window that may not have focus.</summary>
+        static bool Scripted => scripted ??= Array.Exists(Environment.GetCommandLineArgs(), a => a.StartsWith("-tidewall"));
+
+        void OnApplicationFocus(bool focus)
+        {
+            GraphicsApply.Background = !focus;
+            if (focus || Application.isEditor || Application.isBatchMode || Scripted) return;
+            // Alt-tabbed away, or the screen locked, mid-game: offline, pause rather than leave the sea running unwatched
+            if (State != GameState.Playing || Net.Online || Players.AnyPauseMenuOpen) return;
+            var p = Players.All.Find(x => x.Kind == PlayerKind.Local && x.OpenedMenu == null);
+            if (p != null) p.OpenMenu(Menus.Pause(p));
+        }
+
         void Update()
         {
             Fx.Tick(Time.deltaTime);

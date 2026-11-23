@@ -135,6 +135,7 @@ namespace TideWall.Tests
             level.AddOil(-9999);
             yield return Frames(3);
             Assert.Greater(level.DarkLeft, 0, "the countdown started");
+            Assert.AreEqual("Light's out: fish for oil!", gm.Level.Waypoint(p, out _), "in the dark the waypoint says so, urgently");
             level.AddOil(50);
             Assert.AreEqual(0, level.DarkLeft);
             level.AddOil(-9999);

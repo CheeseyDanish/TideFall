@@ -489,6 +489,7 @@ namespace TideWall
             if (p.CarryCount > 0 && tryPot) { at = tryPot.transform.position + Vector3.up * 2; return "Render it for oil"; }
             if (State == Tide.LowTide && Nearest<SalvageCrate>(pos) is { } crate) { at = crate.transform.position + Vector3.up * 1.5f; return "Salvage"; }
             if (Night && Hp < MaxHp * .35f) { at = new Vector3(0, Arena.IslandTop + 2, 0); return "Defend the tower!"; }
+            if (DarkLeft > 0 && Nearest<FishingSpot>(pos) is { } dark) { at = dark.transform.position + Vector3.up; return "Light's out: fish for oil!"; }
             if (Oil < MaxOil * (Night ? .25f : .6f) && Nearest<FishingSpot>(pos) is { } spot) { at = spot.transform.position + Vector3.up; return Night ? "Low oil: fish!" : "Fish for lamp oil"; }
             return null;
         }
