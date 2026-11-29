@@ -67,6 +67,8 @@ MonoBehaviour:
     prefab: {fileID: 919132149155446097, guid: a2df676712c42294da981765fb220092, type: 3}
   - name: BaitBucket
     prefab: {fileID: 919132149155446097, guid: 23101b92737e04f45b9cb23b7f35c19a, type: 3}
+  - name: Barrel
+    prefab: {fileID: 919132149155446097, guid: 3448b325fa2961f46be265c4a754181a, type: 3}
   - name: Barricade
     prefab: {fileID: 919132149155446097, guid: cfefcb4b513ed0945a821f8abd04d196, type: 3}
   - name: BeachUmbrella
@@ -75,6 +77,8 @@ MonoBehaviour:
     prefab: {fileID: 919132149155446097, guid: e90cab00c5ba30045ad71bfff2b24314, type: 3}
   - name: Bell
     prefab: {fileID: 919132149155446097, guid: 14fd68b7bf0e4054c9dac2b6c907f5cd, type: 3}
+  - name: Bench
+    prefab: {fileID: 919132149155446097, guid: e7ce3920274578941b16d080ede08417, type: 3}
   - name: Blowtorch
     prefab: {fileID: 919132149155446097, guid: c31778add40e8ed4fa7725c742b8b9de, type: 3}
   - name: BoatHook
@@ -83,8 +87,14 @@ MonoBehaviour:
     prefab: {fileID: 919132149155446097, guid: 92375c46467202945a4285f94a4f91e4, type: 3}
   - name: BroodSpire
     prefab: {fileID: 919132149155446097, guid: b81de2080c920e34dab3ae3540b6c77b, type: 3}
+  - name: Bunting
+    prefab: {fileID: 919132149155446097, guid: 1a2e773a3ad9f7c4cab564b69ebb3ea4, type: 3}
+  - name: Buoy
+    prefab: {fileID: 919132149155446097, guid: f3e5d93808e53b7458e21e15a5fa5c42, type: 3}
   - name: Burger
     prefab: {fileID: 919132149155446097, guid: 89bd0c927446381438c46b79ae609740, type: 3}
+  - name: Cairn
+    prefab: {fileID: 919132149155446097, guid: 3b22160c7bf85794da4b011efdcb0d16, type: 3}
   - name: CardFan
     prefab: {fileID: 919132149155446097, guid: 47b3722db3d46394f8fd86159003ea8e, type: 3}
   - name: CasinoBooth
@@ -97,6 +107,8 @@ MonoBehaviour:
     prefab: {fileID: 919132149155446097, guid: 989d107b65e19d04d8cd860cf5130ee5, type: 3}
   - name: Conch
     prefab: {fileID: 919132149155446097, guid: c652e1e664459d043a34b0684220863b, type: 3}
+  - name: CoralFan
+    prefab: {fileID: 919132149155446097, guid: dfb77f6e3a7f340479d9654b0c185ac5, type: 3}
   - name: Crab
     prefab: {fileID: 919132149155446097, guid: 5b459f983c1e9fc4499db86f8ae7d396, type: 3}
   - name: Crate
@@ -111,12 +123,16 @@ MonoBehaviour:
     prefab: {fileID: 919132149155446097, guid: 5619c40f253713b4bae465d7891ac237, type: 3}
   - name: Drowner
     prefab: {fileID: 919132149155446097, guid: 962ac01620d639248b262ec82e775b6f, type: 3}
+  - name: DuneGrass
+    prefab: {fileID: 919132149155446097, guid: 0130e3fcbfffb4e4f9ab1e2785943a30, type: 3}
   - name: Eel
     prefab: {fileID: 919132149155446097, guid: b5a0041c63e8e3048850eae9469d40fa, type: 3}
   - name: EelCaster
     prefab: {fileID: 919132149155446097, guid: 75fb67cc73fbe714eb89d47fd6f22e09, type: 3}
   - name: ExitGate
     prefab: {fileID: 919132149155446097, guid: 438dcfbdd372d9741941c4ca7606ac0b, type: 3}
+  - name: Fence
+    prefab: {fileID: 919132149155446097, guid: 28848a5b442210c4c8ef76e19b529926, type: 3}
   - name: FishBoot
     prefab: {fileID: 919132149155446097, guid: 83166359e56a77e41b93eb23a74c05b2, type: 3}
   - name: FishCan
@@ -165,6 +181,14 @@ MonoBehaviour:
     prefab: {fileID: 919132149155446097, guid: af3eb091c3a5c6746b6f3e4b3a18d036, type: 3}
   - name: HotdogStand
     prefab: {fileID: 919132149155446097, guid: f807a6f6a7f583145a28748eeaa49240, type: 3}
+  - name: HouseA
+    prefab: {fileID: 919132149155446097, guid: 34e7b70741cc39b47ba698f51329bad1, type: 3}
+  - name: HouseB
+    prefab: {fileID: 919132149155446097, guid: d3350acf571185c43a7c08faf89f43f9, type: 3}
+  - name: HouseC
+    prefab: {fileID: 919132149155446097, guid: e14a0e734b616dd4f850897956970584, type: 3}
+  - name: HouseD
+    prefab: {fileID: 919132149155446097, guid: abf81fc17a9f11640bd84329649789b2, type: 3}
   - name: Jellyfish
     prefab: {fileID: 919132149155446097, guid: c9dc5024747c6dc45971fbe0d5b358a1, type: 3}
   - name: Keep
@@ -175,14 +199,22 @@ MonoBehaviour:
     prefab: {fileID: 919132149155446097, guid: f088332ad5eb98c4aa1674f23b4dfc10, type: 3}
   - name: LampBeam
     prefab: {fileID: 919132149155446097, guid: 960438d88c6242349bce9d4f2ad93b92, type: 3}
+  - name: Lamppost
+    prefab: {fileID: 919132149155446097, guid: 88355f09b7344af4ab3c56a1f4f7a2dd, type: 3}
+  - name: LifeguardTower
+    prefab: {fileID: 919132149155446097, guid: 17436def082133041aacb45af8d35e7d, type: 3}
   - name: Lighthouse
     prefab: {fileID: 919132149155446097, guid: 85a08384c14822c4785a446af9d7e708, type: 3}
   - name: Lobster
     prefab: {fileID: 919132149155446097, guid: a55e625993046164e91ceadcf3956e61, type: 3}
+  - name: LobsterPot
+    prefab: {fileID: 919132149155446097, guid: 62ff235f42b2fad44bd6819ad8406fd3, type: 3}
   - name: Longrifle
     prefab: {fileID: 919132149155446097, guid: f589d586cdc99814d92059fc1a57e1e8, type: 3}
   - name: MuralSlab
     prefab: {fileID: 919132149155446097, guid: ff454624852f9b047a3587316e640eda, type: 3}
+  - name: NetRack
+    prefab: {fileID: 919132149155446097, guid: 138d934f54a989b41b7a7d19ef40748c, type: 3}
   - name: Oar
     prefab: {fileID: 919132149155446097, guid: 6819e81d4ed86cc47aee1722e100b1f8, type: 3}
   - name: Octopus
@@ -195,6 +227,10 @@ MonoBehaviour:
     prefab: {fileID: 919132149155446097, guid: 6e457df40f520ce4cbe1766e40804079, type: 3}
   - name: PetalSeat
     prefab: {fileID: 919132149155446097, guid: cc000478a70e73645880b1ee6fb11363, type: 3}
+  - name: Pier
+    prefab: {fileID: 919132149155446097, guid: d7e7005bfb9c3e243920293c64e4b0a4, type: 3}
+  - name: Planter
+    prefab: {fileID: 919132149155446097, guid: a55d44407888af4409abc4f2568e65be, type: 3}
   - name: PokerHand
     prefab: {fileID: 919132149155446097, guid: 11733f3955c126b479b7ecbe39cffa40, type: 3}
   - name: Powerplant
@@ -203,12 +239,18 @@ MonoBehaviour:
     prefab: {fileID: 919132149155446097, guid: a1b6f7edcf24c1e4085a75274e852a47, type: 3}
   - name: Revolver
     prefab: {fileID: 919132149155446097, guid: 5ebf6758cfc477348b0e3a9c581165f1, type: 3}
+  - name: Ribs
+    prefab: {fileID: 919132149155446097, guid: fb54cb21733e4c64ca02bce139e3ab69, type: 3}
   - name: RivetSMG
     prefab: {fileID: 919132149155446097, guid: a010ea140a9dfa64ebac5640fb7c9f8f, type: 3}
   - name: Rock
     prefab: {fileID: 919132149155446097, guid: 102755ad231e200478fbcd90727acf9d, type: 3}
+  - name: RopeFence
+    prefab: {fileID: 919132149155446097, guid: f66a221e60997fc4db129cd3de5d7ce5, type: 3}
   - name: RouletteWheel
     prefab: {fileID: 919132149155446097, guid: eecab96b3bec6ec4abebf402aba88f22, type: 3}
+  - name: Rowboat
+    prefab: {fileID: 919132149155446097, guid: e18aba9b1e643b54bae4ee0d08e9e2f3, type: 3}
   - name: Sailor
     prefab: {fileID: 919132149155446097, guid: 7741acd1dbe043846957f83fb26d7fbe, type: 3}
   - name: SalvageCrate
@@ -219,6 +261,8 @@ MonoBehaviour:
     prefab: {fileID: 919132149155446097, guid: b9a5fec2e473bcd448f4f0ddd005b03a, type: 3}
   - name: Scattergun
     prefab: {fileID: 919132149155446097, guid: aed2030b2210dd745af89413fe962e28, type: 3}
+  - name: SeaPillar
+    prefab: {fileID: 919132149155446097, guid: 42468cdd988f3c2458abe9734c224e5b, type: 3}
   - name: ShardStone
     prefab: {fileID: 919132149155446097, guid: 9e2a8941b7a93c442a1eb297a442e1ad, type: 3}
   - name: Shark
@@ -227,6 +271,8 @@ MonoBehaviour:
     prefab: {fileID: 919132149155446097, guid: fc75ce00976886f4f835818cda193392, type: 3}
   - name: ShopKiosk
     prefab: {fileID: 919132149155446097, guid: af95121cfc39c8649bd71f07d4d22213, type: 3}
+  - name: Signpost
+    prefab: {fileID: 919132149155446097, guid: 6de48bf0b7e039748ac7142520b93c9b, type: 3}
   - name: SlotMachine
     prefab: {fileID: 919132149155446097, guid: e3373a662f09f88439c4b3058bde1461, type: 3}
   - name: Spade
@@ -279,6 +325,8 @@ MonoBehaviour:
     prefab: {fileID: 919132149155446097, guid: 7fce8d55f35551b458075b9981f70f3a, type: 3}
   - name: WallSegment
     prefab: {fileID: 919132149155446097, guid: 5dc9da91b016bfc4884922df31c481c4, type: 3}
+  - name: Well
+    prefab: {fileID: 919132149155446097, guid: 9b79c56dc5e4709498437095cde234eb, type: 3}
   - name: WreckHull
     prefab: {fileID: 919132149155446097, guid: a770be7820be89941b6b4ed0b41f340d, type: 3}
   sounds:

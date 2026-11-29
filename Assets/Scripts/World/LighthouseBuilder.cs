@@ -1,6 +1,12 @@
 // TideWall 3D — builds The Last Light's level in code: a hill of sand in the open sea (its height is Arena.IslandY, so what
-// you see is what the rules use), the lighthouse on top with its lamp, the fishmonger, supplies and a hotdog stand, some
-// palms and rocks. The editor bakes it into its own scene (LighthouseBaker: TideWall → Rebuild The Last Light).
+// you see is what the rules use), the lighthouse on top with its lamp, the fishmonger, supplies and a hotdog stand. The
+// editor bakes it into its own scene (LighthouseBaker: TideWall → Rebuild The Last Light).
+//
+// The island is laid out around the tower: a paved keeper's yard ringed by five torches holds the camp (supplies, the
+// try-pot with its nets and pots, the hotdog stand and a bench); one torch-lit path winds down the south-west slope to a
+// jetty; three palm groves and three rock outcrops break up the slope, so as the tide climbs you can see how far it has
+// come by what it has swallowed.
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace TideWall
@@ -112,27 +118,145 @@ namespace TideWall
             Interactable.Add<Fishmonger>(WorldBuilder.Prop(camp, "FishmongerCart", new Vector3(-8.8f, 0, 3), 110, solid: new Vector3(2.2f, 2, 1)), "TRY-POT", 2.8f);
             Interactable.Add<HotdogStand>(WorldBuilder.Prop(camp, "HotdogStand", new Vector3(1, 0, 9.6f), 180, solid: new Vector3(2, 2, 1.2f)), "HOTDOGS", 3.6f);
 
-            // Palms, rocks and torches down the hill, so you can see how far the sea has come
-            var rng = new System.Random(5150);
-            var dress = new GameObject("Hillside").transform;
-            dress.SetParent(t, false);
-            for (int i = 0; i < 26; i++)
-            {
-                float a = (float)rng.NextDouble() * Mathf.PI * 2, d = 12 + (float)rng.NextDouble() * 33;
-                var at = new Vector3(Mathf.Cos(a) * d, 0, Mathf.Sin(a) * d);
-                at.y = Arena.IslandY(at.x, at.z);
-                string model = i % 3 == 0 ? "PalmTree" : i % 3 == 1 ? "Rock" : "Torch";
-                var m = ModelFactory.Spawn(model, dress, at, model == "Torch" ? 1 : .7f + (float)rng.NextDouble() * .6f);
-                m.root.transform.rotation = Quaternion.Euler(0, (float)rng.NextDouble() * 360, 0);
-                if (model == "Torch" && m.Sockets.TryGetValue("Flame", out var flame))
-                {
-                    var l = new GameObject("Torch Light").AddComponent<Light>();
-                    l.transform.SetParent(flame, false);
-                    l.type = LightType.Point; l.range = 8; l.color = new Color(1, .65f, .3f); l.shadows = LightShadows.None;
-                    level.torches.Add(l);
-                }
-            }
+            // The camp's own clutter, grouped by what it belongs to
+            WorldBuilder.Prop(camp, "Barrel", new Vector3(10.5f, 0, 1.4f), 0, solid: new Vector3(.7f, .9f, .7f));
+            WorldBuilder.Prop(camp, "Crate", new Vector3(10.3f, 0, 4.9f), 25, solid: new Vector3(.8f, .8f, .8f));
+            WorldBuilder.Prop(camp, "Crate", new Vector3(10.3f, .8f, 4.9f), 60);
+            WorldBuilder.Prop(camp, "NetRack", new Vector3(-10.7f, 0, 5.6f), 110);
+            WorldBuilder.Prop(camp, "LobsterPot", new Vector3(-10.4f, 0, .6f), 20);
+            WorldBuilder.Prop(camp, "LobsterPot", new Vector3(-10.1f, 0, -.5f), 80);
+            WorldBuilder.Prop(camp, "Bench", new Vector3(-2.6f, 0, 10.2f), 170, solid: new Vector3(1.8f, .8f, .6f));
+            Hillside(t, level);
             return level;
+        }
+
+        // ------------------------------------------------------------------ the hillside
+        const float PathAngle = 225, JettyFrom = 36, JettyLength = 20;
+
+        /// <summary>Where the path down to the jetty runs at a given distance from the tower: south-west, winding a little.</summary>
+        static Vector3 PathAt(float r, float side = 0)
+        {
+            float a = (PathAngle + 9 * Mathf.Sin(r / 5f) * Mathf.Clamp01((JettyFrom - r) / 8)) * Mathf.Deg2Rad;
+            var dir = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
+            var at = dir * r + new Vector3(-dir.z, 0, dir.x) * side;
+            at.y = Arena.IslandY(at.x, at.z);
+            return at;
+        }
+
+        static void Hillside(Transform t, Lighthouse level)
+        {
+            var hill = new GameObject("Hillside").transform;
+            hill.SetParent(t, false);
+            float top = Arena.IslandTop;
+            Light Torch(Vector3 at)
+            {
+                var m = ModelFactory.Spawn("Torch", hill, at);
+                if (!m.Sockets.TryGetValue("Flame", out var flame)) return null;
+                var l = new GameObject("Torch Light").AddComponent<Light>();
+                l.transform.SetParent(flame, false);
+                l.type = LightType.Point; l.range = 8; l.color = new Color(1, .65f, .3f); l.shadows = LightShadows.None;
+                level.torches.Add(l);
+                return l;
+            }
+            GameObject Put(string model, Vector3 at, float yaw, float scale = 1, float sink = 0, bool solid = false)
+            {
+                at.y = Arena.IslandY(at.x, at.z) - sink;
+                var m = ModelFactory.Spawn(model, hill, at, scale, colliders: solid, triggers: false);
+                m.root.transform.rotation = Quaternion.Euler(0, yaw, 0);
+                return m.root;
+            }
+            Vector3 Polar(float deg, float r) => new(Mathf.Cos(deg * Mathf.Deg2Rad) * r, 0, Mathf.Sin(deg * Mathf.Deg2Rad) * r);
+
+            // The keeper's yard: a ring of flagstones round the tower, five torches on its edge
+            Ring(hill, "Yard", 6.8f, 11.2f, top + .03f, new Color(.7f, .66f, .58f));
+            Ring(hill, "Yard Kerb", 11.2f, 11.6f, top + .04f, new Color(.48f, .45f, .4f));
+            for (int i = 0; i < 5; i++) Torch(Polar(PathAngle + 36 + i * 72, 11.9f) + Vector3.up * top);
+            // The path: flagstones winding down to the jetty, torches on alternate sides, a signpost where it leaves the yard
+            PathStrip(hill, 11.2f, JettyFrom + .5f);
+            for (int i = 0; i < 5; i++) Torch(PathAt(14 + i * 5, (i % 2 == 0 ? 1 : -1) * 2.1f));
+            Put("Signpost", PathAt(12, 1.8f), PathAngle + 90);
+            // The jetty: planks on piles out over the water, a buoy off its end, a boat pulled up beside it
+            var dir = (PathAt(JettyFrom + 1) - PathAt(JettyFrom)); dir.y = 0; dir.Normalize();
+            float yaw = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg;
+            var start = PathAt(JettyFrom);
+            for (int i = 0; i < 5; i++)
+            {
+                var at = start + dir * (2 + i * 4);
+                at.y = start.y - .25f - 1.2f + .25f;
+                var seg = ModelFactory.Spawn("Pier", hill, at);
+                seg.root.transform.rotation = Quaternion.Euler(0, yaw, 0);
+                var deck = seg.root.AddComponent<BoxCollider>();
+                deck.center = new Vector3(0, 1.1f, 0); deck.size = new Vector3(2.6f, .2f, 4);
+            }
+            var buoy = ModelFactory.Spawn("Buoy", hill, start + dir * (JettyLength + 4) + Vector3.down * (start.y + .2f));
+            buoy.root.name = "Buoy";
+            Put("Rowboat", PathAt(JettyFrom + 2, -5), yaw + 160, 1, .1f, solid: true);
+            // Three palm groves on the slope, grass round their feet
+            var rng = new System.Random(5150);
+            foreach (var (deg, r) in new[] { (70f, 19f), (140f, 24f), (320f, 17f) })
+            {
+                for (int k = 0; k < 4; k++)
+                {
+                    var at = Polar(deg + (k - 1.5f) * 9, r + (k % 2) * 4 - 1);
+                    var palm = Put("PalmTree", at, (float)rng.NextDouble() * 360, .8f + (float)rng.NextDouble() * .4f);
+                    var c = palm.AddComponent<BoxCollider>(); c.center = new Vector3(0, 1.5f, 0); c.size = new Vector3(.5f, 3, .5f);
+                }
+                for (int k = 0; k < 7; k++) Put("DuneGrass", Polar(deg + (float)(rng.NextDouble() - .5) * 30, r - 3 + (float)rng.NextDouble() * 8), (float)rng.NextDouble() * 360, .9f);
+            }
+            // Three outcrops of rock at the waterline, the outer stones half drowned
+            foreach (float deg in new[] { 20f, 110f, 280f })
+                for (int k = 0; k < 5; k++)
+                    Put("Rock", Polar(deg + (k - 2) * 4, 38 + k * 2.5f), (float)rng.NextDouble() * 360, 1.2f + k * .35f, k * .2f, solid: true);
+            // Grass along the path's edges
+            for (int i = 0; i < 12; i++) Put("DuneGrass", PathAt(13 + i * 2, (i % 2 == 0 ? 1 : -1) * (2.6f + (float)rng.NextDouble())), (float)rng.NextDouble() * 360, .8f);
+        }
+
+        /// <summary>A flat ring of paving round the tower at height y.</summary>
+        static void Ring(Transform t, string name, float r0, float r1, float y, Color c)
+        {
+            const int Sides = 72;
+            var v = new Vector3[Sides * 2]; var tris = new int[Sides * 6];
+            for (int i = 0; i < Sides; i++)
+            {
+                float a = i * Mathf.PI * 2 / Sides;
+                v[i * 2] = new Vector3(Mathf.Cos(a) * r0, y, Mathf.Sin(a) * r0);
+                v[i * 2 + 1] = new Vector3(Mathf.Cos(a) * r1, y, Mathf.Sin(a) * r1);
+                int n = (i + 1) % Sides, k = i * 6;
+                tris[k] = i * 2; tris[k + 1] = n * 2; tris[k + 2] = i * 2 + 1; tris[k + 3] = i * 2 + 1; tris[k + 4] = n * 2; tris[k + 5] = n * 2 + 1;
+            }
+            Flat(t, name, v, tris, c);
+        }
+
+        /// <summary>The path as a strip of flagstones that follows the ground, with a darker stone every few steps.</summary>
+        static void PathStrip(Transform t, float r0, float r1)
+        {
+            var v = new List<Vector3>(); var tris = new List<int>(); var dv = new List<Vector3>(); var dt = new List<int>();
+            int n = Mathf.CeilToInt((r1 - r0) / .8f);
+            for (int i = 0; i < n; i++)
+            {
+                float a = r0 + i * .8f, b = Mathf.Min(r1, a + .72f);
+                var (vs, ts) = i % 4 == 0 ? (dv, dt) : (v, tris);
+                int k = vs.Count;
+                foreach (var (r, side) in new[] { (a, -1.4f), (a, 1.4f), (b, -1.4f), (b, 1.4f) }) vs.Add(PathAt(r, side) + Vector3.up * .05f);
+                ts.AddRange(new[] { k, k + 2, k + 1, k + 1, k + 2, k + 3 });
+            }
+            Flat(t, "Path", v.ToArray(), tris.ToArray(), new Color(.7f, .66f, .58f));
+            Flat(t, "Path Dark", dv.ToArray(), dt.ToArray(), new Color(.58f, .55f, .5f));
+        }
+
+        static void Flat(Transform t, string name, Vector3[] v, int[] tris, Color c)
+        {
+            var mesh = new Mesh { name = name, vertices = v, triangles = tris };
+            mesh.RecalculateNormals(); mesh.RecalculateBounds();
+            // Both windings face up whichever way a strip was wound
+            var normals = mesh.normals;
+            if (normals.Length > 0 && normals[0].y < 0) { System.Array.Reverse(tris); mesh.triangles = tris; mesh.RecalculateNormals(); }
+            var go = new GameObject(name);
+            go.transform.SetParent(t, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var mr = go.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = Mats.Lit(c);
+            mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
 
         static void LeverPart(Transform t, Vector3 at, Vector3 size, Vector3 turn, Color c)

@@ -518,37 +518,62 @@ build('Lobster', mirror(lob))
 # =====================================================================================  PLAYER
 # Sailors are jointed for animation: Part_ objects pivot at hip, shoulder and neck (the game swings them).
 # The hands carry the weapon sockets. Arms hang straight down at rest.
-def person(name, coat, legs, hat, extra=(), arm_col=None):
+def person(name, coat, legs, hat, extra=(), arm_col=None, hair='brown', boots='black', belt='woodD'):
     arm_col = arm_col or coat
     parts = [
         ('Part_LegL', 'box', (.22, .24, .8), (0, 0, -.4), legs, (-.14, 0, .8)),
-        ('Part_LegL', 'box', (.24, .3, .1), (0, -.04, -.76), 'black', (-.14, 0, .8)),
+        ('Part_LegL', 'box', (.25, .27, .26), (0, 0, -.68), boots, (-.14, 0, .8)),
+        ('Part_LegL', 'box', (.25, .33, .08), (0, -.04, -.77), 'black', (-.14, 0, .8)),
         ('Part_LegR', 'box', (.22, .24, .8), (0, 0, -.4), legs, (.14, 0, .8)),
-        ('Part_LegR', 'box', (.24, .3, .1), (0, -.04, -.76), 'black', (.14, 0, .8)),
+        ('Part_LegR', 'box', (.25, .27, .26), (0, 0, -.68), boots, (.14, 0, .8)),
+        ('Part_LegR', 'box', (.25, .33, .08), (0, -.04, -.77), 'black', (.14, 0, .8)),
         ('Body', 'box', (.6, .38, .7), (0, 0, 1.15), coat),
-        ('Body', 'box', (.62, .4, .08), (0, 0, .84), 'black'),
+        ('Body', 'box', (.66, .4, .16), (0, 0, 1.44), coat),                       # shoulders
+        ('Body', 'box', (.62, .4, .09), (0, 0, .84), belt),
+        ('Body', 'box', (.12, .03, .08), (0, -.21, .84), 'gold'),                  # buckle
+        ('Body', 'box', (.04, .02, .4), (0, -.2, 1.12), 'black'),                  # placket
+        ('Body', 'cyl', (.18, .18, .1), (0, 0, 1.53), 'skin', None, None, 8),      # neck
         ('Part_ArmL', 'box', (.16, .16, .58), (0, 0, -.27), arm_col, (-.38, 0, 1.44)),
+        ('Part_ArmL', 'box', (.17, .17, .06), (0, 0, -.52), 'white', (-.38, 0, 1.44)),
         ('Part_ArmL', 'ball', (.15, .15, .15), (0, 0, -.6), 'skin', (-.38, 0, 1.44)),
         ('Part_ArmR', 'box', (.16, .16, .58), (0, 0, -.27), arm_col, (.38, 0, 1.44)),
+        ('Part_ArmR', 'box', (.17, .17, .06), (0, 0, -.52), 'white', (.38, 0, 1.44)),
         ('Part_ArmR', 'ball', (.15, .15, .15), (0, 0, -.6), 'skin', (.38, 0, 1.44)),
         ('Part_Head', 'ball', (.42, .42, .42), (0, 0, .22), 'skin', (0, 0, 1.5)),
+        ('Part_Head', 'ball', (.4, .3, .3), (0, .07, .3), hair, (0, 0, 1.5)),               # hair at the back
         ('Part_Head', 'ball', (.05, .05, .05), (-.08, -.2, .26), 'black', (0, 0, 1.5)),
         ('Part_Head', 'ball', (.05, .05, .05), (.08, -.2, .26), 'black', (0, 0, 1.5)),
-        *[(p[0], p[1], p[2], p[3], p[4], (0, 0, 1.5)) for p in hat],
+        ('Part_Head', 'box', (.07, .02, .02), (-.08, -.2, .32), hair, (0, 0, 1.5)),        # brows
+        ('Part_Head', 'box', (.07, .02, .02), (.08, -.2, .32), hair, (0, 0, 1.5)),
+        ('Part_Head', 'cone', (.07, .07, .09), (0, -.22, .2), 'skin', (0, 0, 1.5), (90, 0, 0), 4),   # nose
+        *[('Part_Head', 'ball', (.07, .05, .1), (x, 0, .22), 'skin', (0, 0, 1.5)) for x in (-.21, .21)],   # ears
+        *[(p[0], p[1], p[2], p[3], p[4], (0, 0, 1.5)) + tuple(p[6:]) for p in hat],
         *extra,
     ]
     build(name, parts, sockets=[('Gun', (.38, -.02, .84), 'Part_ArmR'), ('Melee', (-.38, -.02, .84), 'Part_ArmL')])
 
+# The sailor: cap with a navy band and a black peak, a square sailor's collar and a knotted neckerchief
 person('Sailor', 'coat', 'navy', [('Part_Head', 'cyl', (.46, .46, .12), (0, 0, .44), 'white', None, None, 10),
-                                  ('Part_Head', 'cyl', (.47, .47, .05), (0, 0, .39), 'navy', None, None, 10)])
-# Vendors: the hotdog chef (apron, tall hat, moustache) and the fishmonger (yellow oilskins, sou'wester)
+                                  ('Part_Head', 'cyl', (.47, .47, .05), (0, 0, .39), 'navy', None, None, 10),
+                                  ('Part_Head', 'box', (.3, .14, .03), (0, -.24, .38), 'black', None, (-12, 0, 0))],
+       extra=[('Body', 'box', (.5, .06, .3), (0, .21, 1.36), 'navy'), ('Body', 'box', (.52, .065, .03), (0, .215, 1.24), 'white'),
+              ('Body', 'cone', (.22, .06, .2), (0, -.2, 1.34), 'navy', None, (180, 0, 0), 3), ('Body', 'ball', (.08, .06, .07), (0, -.21, 1.43), 'red')])
+# Vendors: the hotdog chef (apron, tall hat, moustache, neckerchief) and the fishmonger (yellow oilskins, sou'wester,
+# a grey beard and rubber boots)
 person('VendorChef', 'white', 'greyD', [('Part_Head', 'cyl', (.4, .4, .5), (0, 0, .62), 'white', None, None, 10),
                                          ('Part_Head', 'ball', (.5, .5, .25), (0, 0, .86), 'white'),
-                                         ('Part_Head', 'box', (.22, .05, .05), (0, -.21, .16), 'brown')],
-       extra=[('Body', 'box', (.5, .05, .6), (0, -.2, 1.0), 'red')])
+                                         ('Part_Head', 'box', (.26, .05, .06), (0, -.21, .16), 'brown'),
+                                         *[('Part_Head', 'cone', (.06, .05, .1), (x, -.21, .14), 'brown', None, (0, x * 500, 0), 4) for x in (-.13, .13)]],
+       extra=[('Body', 'box', (.5, .05, .6), (0, -.2, 1.0), 'red'), ('Body', 'box', (.52, .055, .05), (0, -.205, 1.29), 'white'),
+              ('Body', 'ball', (.24, .1, .12), (0, -.18, 1.47), 'red'), ('Body', 'box', (.16, .05, .12), (0, -.23, .98), 'white')],
+       hair='greyD')
 person('VendorFish', 'yellow', 'yellow', [('Part_Head', 'cone', (.7, .7, .3), (0, 0, .42), 'yellow', None, None, 10),
-                                          ('Part_Head', 'box', (.3, .05, .1), (0, -.2, .1), 'greyD')],
-       extra=[('Body', 'box', (.5, .05, .55), (0, -.2, 1.05), 'blue')], arm_col='yellow')
+                                          ('Part_Head', 'cyl', (.36, .36, .14), (0, 0, .5), 'yellow', None, None, 10),
+                                          ('Part_Head', 'box', (.3, .05, .1), (0, -.2, .1), 'greyD'),
+                                          ('Part_Head', 'ball', (.32, .2, .2), (0, -.13, .05), 'grey')],
+       extra=[('Body', 'box', (.5, .05, .55), (0, -.2, 1.05), 'blue'), *[('Body', 'box', (.05, .03, .5), (x, -.2, 1.25), 'blue') for x in (-.2, .2)],
+              ('Body', 'cyl', (.06, .06, .04), (.15, -.21, .95), 'white', None, (90, 0, 0), 6)],
+       arm_col='yellow', hair='grey', boots='teal', belt='blue')
 
 # =====================================================================================  WEAPONS (grip at origin, pointing -Y)
 build('Revolver', [
@@ -556,23 +581,38 @@ build('Revolver', [
     ('Body', 'box', (.08, .2, .11), (0, -.08, .03), 'greyD'),
     ('Body', 'cyl', (.12, .12, .1), (0, -.1, .04), 'steel', None, (90, 0, 0), 6),
     ('Body', 'cyl', (.045, .045, .3), (0, -.3, .06), 'steel', None, (90, 0, 0), 6),
+    ('Body', 'tor', (.16, .16, .3), (0, .0, -.04), 'greyD', None, (0, 90, 0), 8),
+    ('Body', 'box', (.03, .04, .05), (0, .05, .1), 'greyD', None, (30, 0, 0)),
+    ('Body', 'box', (.015, .03, .04), (0, -.43, .1), 'steel'),
+    *[('Body', 'box', (.125, .02, .02), (0, -.1, .04 + z), 'greyD') for z in (-.03, .03)],
 ], sockets=[('Muzzle', (0, -.46, .06))])
 build('Scattergun', [
     ('Body', 'box', (.08, .35, .12), (0, .2, -.02), 'wood'),
     ('Body', 'box', (.09, .25, .11), (0, -.08, .02), 'greyD'),
     ('Body', 'cyl', (.075, .075, .6), (0, -.5, .05), 'steel', None, (90, 0, 0), 6),
     ('Body', 'box', (.1, .18, .08), (0, -.45, -.03), 'wood'),
+    ('Body', 'tor', (.16, .16, .3), (0, .0, -.04), 'greyD', None, (0, 90, 0), 8),
+    ('Body', 'cyl', (.075, .075, .55), (0, -.48, -.03), 'steel', None, (90, 0, 0), 6),
+    ('Body', 'box', (.02, .03, .03), (0, -.78, .1), 'gold'),
+    ('Body', 'box', (.1, .4, .02), (0, -.06, .085), 'greyD'),
 ], sockets=[('Muzzle', (0, -.82, .05))])
 build('HarpoonGun', [
     ('Body', 'box', (.1, .5, .12), (0, -.15, 0), 'greyD'),
     ('Body', 'box', (.08, .25, .14), (0, .2, -.03), 'woodD'),
     ('Body', 'cyl', (.03, .03, 1.0), (0, -.65, .1), 'steel', None, (90, 0, 0), 5),
     ('Body', 'cone', (.09, .09, .16), (0, -1.2, .1), 'steel', None, (90, 0, 0), 5),
+    ('Body', 'tor', (.16, .16, .3), (0, .0, -.04), 'greyD', None, (0, 90, 0), 8),
+    ('Body', 'box', (.36, .06, .04), (0, -.45, .1), 'woodD'),
+    ('Body', 'box', (.4, .02, .02), (0, -.42, .12), 'white'),
+    ('Body', 'cyl', (.07, .07, .06), (0, -.1, .14), 'brown', None, (0, 90, 0), 8),
 ], sockets=[('Muzzle', (0, -1.25, .1))])
 build('FlareGun', [
     ('Body', 'box', (.07, .1, .2), (0, .03, -.08), 'orange', None, (-15, 0, 0)),
     ('Body', 'box', (.09, .22, .12), (0, -.08, .03), 'orange'),
     ('Body', 'cyl', (.11, .11, .25), (0, -.28, .05), 'orange2', None, (90, 0, 0), 8),
+    ('Body', 'tor', (.16, .16, .3), (0, .0, -.04), 'greyD', None, (0, 90, 0), 8),
+    ('Body', 'box', (.12, .06, .04), (0, -.04, .1), 'orange2'),
+    ('Body', 'cyl', (.12, .12, .03), (0, -.4, .05), 'black', None, (90, 0, 0), 8),
 ], sockets=[('Muzzle', (0, -.42, .05))])
 build('RivetSMG', [
     ('Body', 'box', (.06, .1, .18), (0, .02, -.08), 'greyD', None, (-10, 0, 0)),
@@ -580,6 +620,10 @@ build('RivetSMG', [
     ('Body', 'box', (.05, .08, .2), (0, -.1, -.1), 'greyD'),
     ('Body', 'cyl', (.04, .04, .22), (0, -.38, .05), 'steel', None, (90, 0, 0), 6),
     ('Body', 'box', (.07, .12, .04), (0, .08, .1), 'orange'),
+    ('Body', 'tor', (.16, .16, .3), (0, .0, -.04), 'greyD', None, (0, 90, 0), 8),
+    ('Body', 'cyl', (.05, .05, .12), (0, -.45, .05), 'black', None, (90, 0, 0), 6),
+    ('Body', 'box', (.02, .2, .02), (.045, -.15, .06), 'steel'),
+    ('Body', 'box', (.06, .14, .1), (0, .18, .0), 'greyD'),
 ], sockets=[('Muzzle', (0, -.5, .05))])
 build('Longrifle', [
     ('Body', 'box', (.07, .45, .1), (0, .28, -.04), 'woodD'),
@@ -587,6 +631,10 @@ build('Longrifle', [
     ('Body', 'cyl', (.035, .035, .8), (0, -.7, .06), 'steel', None, (90, 0, 0), 6),
     ('Body', 'cyl', (.04, .04, .3), (0, -.1, .14), 'black', None, (90, 0, 0), 6),
     ('Body', 'box', (.12, .03, .03), (.06, .02, .08), 'steel'),
+    ('Body', 'tor', (.16, .16, .3), (0, .0, -.04), 'greyD', None, (0, 90, 0), 8),
+    ('Body', 'cyl', (.05, .05, .04), (0, -.3, .14), 'steel', None, (90, 0, 0), 6),
+    ('Body', 'cyl', (.05, .05, .04), (0, .1, .14), 'steel', None, (90, 0, 0), 6),
+    ('Body', 'box', (.075, .06, .03), (0, -.7, .03), 'steel'),
 ], sockets=[('Muzzle', (0, -1.1, .06))])
 build('EelCaster', [
     ('Body', 'box', (.07, .1, .18), (0, .03, -.08), 'navy', None, (-15, 0, 0)),
@@ -594,6 +642,8 @@ build('EelCaster', [
     ('Body', 'cyl', (.08, .08, .18), (0, -.32, .04), 'blue', None, (90, 0, 0), 8),
     ('Body', 'cone', (.07, .07, .12), (0, -.46, .04), 'yellow', None, (90, 0, 0), 6),
     ('Body', 'box', (.03, .2, .03), (0, -.1, .12), 'yellow'),
+    ('Body', 'tor', (.16, .16, .3), (0, .0, -.04), 'greyD', None, (0, 90, 0), 8),
+    *[('Body', 'tor', (.14, .14, .2), (0, -.3 + k * .06, .04), 'yellow', None, (90, 0, 0), 8) for k in range(3)],
 ], sockets=[('Muzzle', (0, -.52, .04))])
 build('Blowtorch', [
     ('Body', 'box', (.06, .1, .18), (0, .03, -.08), 'greyD', None, (-15, 0, 0)),
@@ -601,16 +651,23 @@ build('Blowtorch', [
     ('Body', 'box', (.08, .2, .1), (0, -.1, .04), 'steel'),
     ('Body', 'cyl', (.04, .04, .3), (0, -.32, .05), 'steel', None, (90, 0, 0), 6),
     ('Body', 'cone', (.07, .07, .08), (0, -.5, .05), 'black', None, (90, 0, 0), 6),
+    ('Body', 'tor', (.16, .16, .3), (0, .0, -.04), 'greyD', None, (0, 90, 0), 8),
+    ('Body', 'cyl', (.1, .1, .06), (.08, .0, .05), 'steel', None, (0, 90, 0), 6),
+    ('Body', 'box', (.02, .2, .02), (0, -.02, -.24), 'yellow'),
 ], sockets=[('Muzzle', (0, -.55, .05))])
 
 build('Oar', [
     ('Body', 'cyl', (.05, .05, 1.5), (0, -.55, 0), 'wood', None, (90, 0, 0), 6),
     ('Body', 'box', (.26, .5, .03), (0, -1.45, 0), 'wood'),
+    ('Body', 'box', (.28, .06, .04), (0, -1.15, 0), 'white'),
+    ('Body', 'cyl', (.065, .065, .2), (0, .12, 0), 'woodD', None, (90, 0, 0), 6),
 ])
 build('Cutlass', [
     ('Body', 'box', (.035, .85, .09), (0, -.55, 0), 'steel'),
     ('Body', 'box', (.2, .05, .09), (0, -.1, 0), 'gold'),
     ('Body', 'box', (.05, .18, .06), (0, .02, 0), 'woodD'),
+    ('Body', 'tor', (.2, .14, .3), (.0, -.02, -.0), 'gold', None, (0, 90, 0), 8),
+    ('Body', 'ball', (.07, .07, .07), (0, .12, 0), 'gold'),
 ])
 build('Anchor', [
     ('Body', 'cyl', (.07, .07, 1.0), (0, -.5, 0), 'greyD', None, (90, 0, 0), 6),
@@ -625,11 +682,13 @@ build('BoatHook', [
     ('Body', 'box', (.03, .22, .03), (0, -1.7, 0), 'steel'),
     ('Body', 'box', (.03, .03, .2), (0, -1.8, .08), 'steel'),
     ('Body', 'cone', (.04, .04, .1), (0, -1.75, .2), 'steel', None, (-60, 0, 0), 4),
+    *[('Body', 'cyl', (.05, .05, .04), (0, y, 0), 'brown', None, (90, 0, 0), 6) for y in (-.1, -.2, -.3)],
 ])
 build('Spade', [
     ('Body', 'cyl', (.045, .045, .65), (0, -.3, 0), 'red', None, (90, 0, 0), 6),
     ('Body', 'box', (.16, .045, .045), (0, .04, 0), 'red'),
     ('Body', 'box', (.24, .3, .03), (0, -.75, 0), 'red2'),
+    ('Body', 'cone', (.24, .03, .12), (0, -.95, 0), 'red2', None, (90, 0, 0), 3),
 ])
 
 # =====================================================================================  PROPS
@@ -658,6 +717,35 @@ def masonry(y, face):
     return out
 
 COL.setdefault('stoneL', (.66, .64, .6))
+# The town's palette: plaster walls, tiled roofs, painted trim, iron, rope and net
+COL.update({'plaster': (.95, .92, .84), 'plasterY': (.97, .83, .52), 'plasterB': (.6, .78, .86), 'plasterP': (.94, .68, .6),
+            'roofR': (.74, .27, .2), 'roofT': (.2, .5, .52), 'roofS': (.36, .39, .46), 'glass': (.4, .62, .78), 'iron': (.17, .18, .2),
+            'rope': (.8, .7, .5), 'net': (.32, .36, .34), 'grass': (.52, .64, .3), 'flower': (.96, .32, .45), 'lamp': (1, .88, .55),
+            'bamboo': (.72, .6, .34), 'cork': (.72, .55, .35), 'sandD': (.8, .66, .44),
+            'roofRD': (.55, .18, .14), 'roofTD': (.13, .36, .38), 'roofSD': (.26, .28, .34)})
+
+def stripes(obj, col_a, col_b, n=0, width=0):
+    """Post-step: faces of `obj` coloured col_a alternate with col_b, either in n sectors around the model's Z axis
+    (umbrellas, roofs) or in bands `width` metres wide across X (awnings)."""
+    def post(root):
+        for o in root.children:
+            if o.type != 'MESH' or o.name != obj: continue
+            me = o.data
+            names = [m.name for m in me.materials]
+            if col_a not in names: continue
+            if col_b not in names: me.materials.append(mat(col_b)); names.append(col_b)
+            ia, ib = names.index(col_a), names.index(col_b)
+            for p in me.polygons:
+                if p.material_index != ia: continue
+                c = p.center
+                k = int((math.atan2(c.y, c.x) % (2 * math.pi)) / (2 * math.pi) * n) if n else int(math.floor(c.x / width))
+                if k % 2: p.material_index = ib
+    return post
+
+def ring_of(n, r, z, size, col, kind='box', v=6, phase=0):
+    """n pieces on a circle of radius r, each turned to face outward."""
+    return [('Body', kind, size, (math.cos(phase + i * 2 * math.pi / n) * r, math.sin(phase + i * 2 * math.pi / n) * r, z), col, None,
+             (0, 0, math.degrees(phase + i * 2 * math.pi / n) + 90), v) for i in range(n)]
 
 # The wall: 4 m sections that join seamlessly (end faces removed); merlons every 2 m all along it
 build('WallSegment', [
@@ -692,48 +780,104 @@ build('WallGate', [
     ('Body', 'box', (.3, .05, .3), (0, -.71, 2.3), 'gold', None, (0, 45, 0)),
     ('Body', 'box', (.3, .05, .3), (0, .71, 2.3), 'gold', None, (0, 45, 0)),
 ])
+# A tower at each end of the wall: a plinth, banded stone with arrow slits, a corbelled parapet, a tiled cone roof and
+# a pennant. Its collider is 2.4 m across and 4 m tall (WorldBuilder).
 build('Tower', [
-    ('Body', 'cyl', (2.4, 2.4, 4), (0, 0, 2), 'stoneD', None, None, 10),
-    ('Body', 'cyl', (2.7, 2.7, .3), (0, 0, 4.1), 'stone', None, None, 10),
-    *[('Body', 'box', (.5, .5, .5), (p[0], p[1], 4.5), 'stone') for p in ring(8, 1.15, 0)],
-    ('Body', 'cone', (2.6, 2.6, 1.8), (0, 0, 5.6), 'red', None, None, 10),
+    ('Body', 'cyl', (2.9, 2.9, .5), (0, 0, .25), 'stoneD', None, None, 10),
+    ('Body', 'cyl', (2.4, 2.4, 3.8), (0, 0, 2.3), 'stone', None, None, 10),
+    *[('Body', 'cyl', (2.46, 2.46, .16), (0, 0, z), 'stoneD', None, None, 10) for z in (1.4, 2.8)],
+    *[p for p in ring_of(5, 1.16, 2.1, (.12, .14, .55), 'black', phase=-math.pi / 2)],
+    ('Body', 'cyl', (2.7, 2.7, .3), (0, 0, 3.95), 'stoneD', None, None, 10),
+    ('Body', 'cyl', (2.9, 2.9, .3), (0, 0, 4.2), 'stoneL', None, None, 10),
+    ('Body', 'cyl', (2.3, 2.3, .55), (0, 0, 4.6), 'stoneD', None, None, 10),
+    *ring_of(8, 1.24, 4.62, (.5, .42, .55), 'stone', phase=math.pi / 8),
+    ('Body', 'cyl', (2.6, 2.6, .12), (0, 0, 4.86), 'woodD', None, None, 10),
+    ('Body', 'cone', (2.55, 2.55, 2.1), (0, 0, 5.95), 'roofR', None, None, 10),
+    ('Body', 'cone', (1.7, 1.7, .08), (0, 0, 5.4), 'roofRD', None, None, 10),
+    ('Body', 'ball', (.24, .24, .24), (0, 0, 7.02), 'gold'),
+    ('Body', 'cyl', (.05, .05, 1.2), (0, 0, 7.5), 'woodD', None, None, 5),
+    ('Body', 'box', (.75, .03, .42), (.4, 0, 7.82), 'red'),
+    ('Body', 'box', (.8, .14, 1.45), (0, -1.16, 1.0), 'woodD'),
+    ('Body', 'box', (1.05, .12, .14), (0, -1.18, 1.78), 'stoneL'),
 ])
-build('Lighthouse', [
-    *[('Body', 'cyl', (2.4 - i * .2, 2.4 - i * .2, 1.6), (0, 0, .8 + i * 1.6), 'white' if i % 2 == 0 else 'red', None, None, 10) for i in range(6)],
-    ('Body', 'cyl', (1.6, 1.6, 1.2), (0, 0, 10.2), 'ice', None, None, 8),
-    ('Body', 'cone', (1.9, 1.9, 1.2), (0, 0, 11.4), 'red', None, None, 8),
-], sockets=[('Lamp', (0, 0, 10.2))])
+# The town's lighthouse on the western point: a plinth with a door, a striped tower, a railed gallery, a glazed lamp room
+lh = [('Body', 'cyl', (3.3, 3.3, .6), (0, 0, .3), 'stoneD', None, None, 12),
+      ('Body', 'box', (1.0, .3, 1.6), (0, -1.5, 1.3), 'woodD'), ('Body', 'box', (1.3, .35, .2), (0, -1.5, 2.15), 'stoneL'),
+      ('Body', 'cyl', (2.75, 2.75, .2), (0, 0, 9.7), 'greyD', None, None, 12),
+      ('Body', 'cyl', (1.5, 1.5, .3), (0, 0, 9.95), 'white', None, None, 8),
+      ('Body', 'cyl', (1.42, 1.42, 1.1), (0, 0, 10.6), 'glass', None, None, 8),
+      ('Body', 'cyl', (1.6, 1.6, .14), (0, 0, 11.2), 'greyD', None, None, 8),
+      ('Body', 'cone', (1.9, 1.9, 1.0), (0, 0, 11.75), 'red', None, None, 8),
+      ('Body', 'ball', (.3, .3, .3), (0, 0, 12.3), 'gold'), ('Body', 'cyl', (.04, .04, .6), (0, 0, 12.6), 'iron', None, None, 4)]
+for i in range(5):
+    r = 2.35 - i * .16
+    lh.append(('Body', 'cyl', (r, r, 1.82), (0, 0, 1.5 + i * 1.8), 'white' if i % 2 == 0 else 'red', None, None, 12))
+    if i in (1, 3): lh.append(('Body', 'box', (.4, .2, .6), (0, -r / 2, 1.6 + i * 1.8), 'navy'))
+lh += ring_of(12, 1.3, 10.1, (.06, .06, .6), 'iron')
+lh += ring_of(12, 1.3 * math.cos(math.pi / 12), 10.4, (.68, .05, .05), 'iron', phase=math.pi / 12)
+lh += ring_of(8, .72, 10.6, (.07, .07, 1.1), 'greyD', phase=math.pi / 8)
+build('Lighthouse', lh, sockets=[('Lamp', (0, 0, 10.4))])
+# The shop: a plank counter under a scalloped, striped awning, with a sign board, jars, a till and stocked shelves
 build('ShopKiosk', [
-    ('Body', 'box', (2.4, 1.0, 1.0), (0, 0, .5), 'wood'),
-    ('Body', 'box', (2.5, 1.1, .08), (0, 0, 1.02), 'woodD'),
-    *[('Body', 'cyl', (.1, .1, 2.4), (x, y, 1.2), 'woodD', None, None, 6) for x in (-1.15, 1.15) for y in (-.45, .45)],
-    *[('Body', 'box', (.62, 1.4, .06), (-.93 + i * .62, -.1, 2.42), 'red' if i % 2 == 0 else 'white', None, (-12, 0, 0)) for i in range(4)],
-    ('Body', 'box', (1.6, .06, .45), (0, -.62, 1.95), 'navy'),
-    ('Body', 'box', (.4, .4, .4), (-.7, 0, 1.25), 'gold'),
-    ('Body', 'box', (.3, .5, .3), (.6, 0, 1.2), 'greyD'),
+    ('Body', 'box', (2.4, 1.0, .95), (0, 0, .48), 'wood'),
+    *[('Body', 'box', (.05, .03, .82), (x, -.51, .48), 'woodD') for x in (-.9, -.3, .3, .9)],
+    ('Body', 'box', (2.5, .06, .12), (0, -.52, .1), 'woodD'),
+    ('Body', 'box', (2.56, 1.16, .08), (0, 0, .99), 'woodD'),
+    *[('Body', 'cyl', (.1, .1, 2.5), (x, y, 1.25), 'woodD', None, None, 6) for x in (-1.15, 1.15) for y in (-.45, .45)],
+    *[('Body', 'box', (.3, 1.55, .06), (-1.2 + i * .3, -.12, 2.5), 'red' if i % 2 == 0 else 'white', None, (12, 0, 0)) for i in range(9)],
+    *[('Body', 'cone', (.3, .08, .22), (-1.2 + i * .3, -.88, 2.25), 'red' if i % 2 == 0 else 'white', None, (180, 0, 0), 3) for i in range(9)],
+    ('Body', 'box', (1.7, .07, .42), (0, -.5, 1.95), 'navy'),
+    *[('Body', 'box', (1.8, .06, .06), (0, -.53, z), 'gold') for z in (1.74, 2.16)],
+    *[('Body', 'cyl', (.15, .15, .22), (-1.0 + i * .2, -.25, 1.14), c, None, None, 8) for i, c in enumerate(('glass', 'orange2', 'glass', 'red2'))],
+    *[('Body', 'cyl', (.16, .16, .04), (-1.0 + i * .2, -.25, 1.27), 'woodD', None, None, 8) for i in range(4)],
+    ('Body', 'box', (.42, .34, .24), (.72, -.08, 1.15), 'greyD'), ('Body', 'box', (.34, .08, .12), (.72, -.22, 1.32), 'steel'),
+    ('Body', 'box', (.4, .4, .3), (-.1, .15, 1.18), 'gold'),
+    ('Body', 'box', (2.2, .3, .06), (0, .38, 1.7), 'woodD'),
+    *[('Body', 'cyl', (.1, .1, .26), (-.9 + i * .3, .38, 1.86), ('red', 'teal', 'yellow', 'glass', 'purple', 'green', 'orange')[i], None, None, 6) for i in range(7)],
+    ('Body', 'box', (.16, .16, .22), (1.05, -.62, 2.08), 'lamp'), ('Body', 'cone', (.24, .24, .1), (1.05, -.62, 2.24), 'iron', None, None, 4),
 ])
-build('FishmongerCart', [
-    ('Body', 'box', (2.0, 1.0, .7), (0, 0, .75), 'wood'),
-    ('Body', 'box', (1.8, .85, .15), (0, 0, 1.15), 'ice'),
-    *[('Body', 'cyl', (.7, .7, .1), (x, 0, .35), 'woodD', None, (0, 90, 0), 8) for x in (-1.05, 1.05)],
-    ('Body', 'ball', (.6, .25, .2), (-.4, 0, 1.3), 'teal'),
-    ('Body', 'cone', (.25, .1, .25), (-.1, 0, 1.3), 'teal', None, (0, -90, 0), 4),
-    ('Body', 'ball', (.5, .22, .18), (.4, .1, 1.3), 'orange2'),
-    ('Body', 'box', (.08, .08, 1.4), (-.95, .45, 1.6), 'woodD'),
-    ('Body', 'box', (1.0, .06, .45), (-.5, .45, 2.2), 'blue'),
-])
+# The fish cart: the catch on ice, a hanging scale, a striped awning, a chalk board, two wheels and handles to push it
+fishcart = [
+    ('Body', 'box', (2.0, 1.0, .62), (0, 0, .8), 'wood'),
+    *[('Body', 'box', (.05, .03, .55), (x, -.51, .8), 'woodD') for x in (-.6, 0, .6)],
+    ('Body', 'box', (2.1, 1.1, .08), (0, 0, 1.12), 'woodD'),
+    ('Body', 'box', (1.86, .86, .1), (0, 0, 1.2), 'ice'),
+    *[('Body', 'cyl', (.78, .78, .08), (.3, y, .4), 'woodD', None, (90, 0, 0), 10) for y in (-.56, .56)],
+    *[('Body', 'cyl', (.16, .16, .14), (.3, y, .4), 'iron', None, (90, 0, 0), 6) for y in (-.6, .6)],
+    *[('Body', 'box', (.08, .08, .5), (-.88, y, .25), 'woodD') for y in (-.4, .4)],
+    *[('Body', 'cyl', (.06, .06, .75), (-1.3, y, 1.0), 'woodD', None, (0, 90, 0), 5) for y in (-.36, .36)],
+    *[('Body', 'cyl', (.07, .07, 2.4), (x, .5, 1.2), 'woodD', None, None, 5) for x in (-.95, .95)],
+    *[('Body', 'box', (.33, 1.3, .05), (-.99 + i * .33, -.05, 2.35), 'blue' if i % 2 == 0 else 'white', None, (10, 0, 0)) for i in range(7)],
+    ('Body', 'cyl', (.02, .02, .45), (.55, -.55, 1.95), 'iron', None, None, 4), ('Body', 'cyl', (.32, .32, .04), (.55, -.55, 1.72), 'steel', None, None, 10),
+    ('Body', 'box', (.12, .1, .12), (.55, -.55, 2.2), 'steel'),
+    ('Body', 'box', (.04, .7, .5), (1.07, 0, .82), 'black'), ('Body', 'box', (.05, .78, .06), (1.08, 0, 1.1), 'wood'),
+]
+for i, (x, y, col, turn) in enumerate(((-.6, -.2, 'teal', 8), (-.15, -.22, 'orange2', -6), (.3, -.18, 'fishG', 4), (-.55, .2, 'pink', -10), (0, .22, 'steel', 6), (.45, .2, 'teal', -4))):
+    fishcart += [('Body', 'ball', (.42, .18, .13), (x, y, 1.31), col, None, (0, 0, turn)),
+                 ('Body', 'cone', (.18, .06, .16), (x + .26, y, 1.31), col, None, (0, -90, turn), 3)]
+build('FishmongerCart', fishcart)
+# The ready bell: a little roofed frame on a stone step, the bell hung in the middle with a rope to ring it
 build('Bell', [
-    ('Body', 'box', (.15, .15, 2.4), (0, 0, 1.2), 'woodD'),
-    ('Body', 'box', (.9, .15, .15), (.35, 0, 2.35), 'woodD'),
-    ('Body', 'cone', (.55, .55, .55), (.65, 0, 1.95), 'gold', None, None, 10),
-    ('Body', 'ball', (.14, .14, .14), (.65, 0, 1.68), 'greyD'),
+    ('Body', 'box', (1.7, .7, .14), (0, 0, .07), 'stoneL'),
+    *[('Body', 'box', (.16, .16, 2.55), (x, 0, 1.4), 'woodD') for x in (-.62, .62)],
+    *[('Body', 'box', (.08, .1, .7), (x * .5, 0, .45), 'woodD', None, (0, x * 50, 0)) for x in (-.9, .9)],
+    ('Body', 'box', (1.5, .22, .2), (0, 0, 2.58), 'woodD'),
+    *[('Body', 'box', (1.95, .62, .06), (0, s * .25, 2.86), 'roofR', None, (s * 30, 0, 0)) for s in (-1, 1)],
+    ('Body', 'box', (.5, .12, .1), (0, 0, 2.43), 'iron'),
+    ('Body', 'cone', (.64, .64, .72), (0, 0, 2.02), 'gold', None, None, 12),
+    ('Body', 'ball', (.36, .36, .26), (0, 0, 2.33), 'gold'),
+    ('Body', 'cyl', (.7, .7, .08), (0, 0, 1.68), 'gold', None, None, 12),
+    ('Body', 'ball', (.13, .13, .13), (0, 0, 1.6), 'iron'),
+    ('Body', 'cyl', (.03, .03, 1.0), (.05, 0, 1.05), 'rope', None, None, 4), ('Body', 'ball', (.09, .09, .12), (.05, 0, .52), 'rope'),
 ])
 build('BeachUmbrella', [
-    ('Body', 'cyl', (.06, .06, 2.2), (0, 0, 1.1), 'white', None, None, 6),
-    ('Body', 'cone', (2.4, 2.4, .6), (0, 0, 2.3), 'red', None, None, 8),
-    ('Body', 'cone', (1.2, 1.2, .3), (0, 0, 2.48), 'white', None, None, 8),
-])
-build('Towel', [('Body', 'box', (1.0, 1.8, .03), (0, 0, .015), 'blue'), ('Body', 'box', (1.0, .3, .032), (0, .5, .016), 'white')])
+    ('Body', 'cyl', (.06, .06, 2.3), (0, 0, 1.15), 'white', None, None, 6),
+    ('Canopy', 'cone', (2.5, 2.5, .62), (0, 0, 2.34), 'red', None, None, 16),
+    ('Body', 'ball', (.14, .14, .14), (0, 0, 2.66), 'white'),
+    ('Body', 'cyl', (.3, .3, .06), (0, 0, .03), 'sandD', None, None, 8),
+], post=stripes('Canopy', 'red', 'white', n=16))
+build('Towel', [('Body', 'box', (1.0, 1.8, .03), (0, 0, .015), 'blue'), *[('Body', 'box', (1.0, .18, .032), (0, y, .016), 'white') for y in (-.6, .6)],
+                ('Body', 'box', (1.0, .08, .033), (0, 0, .017), 'yellow')])
 # A curved trunk and a crown of fronds that arc up and droop, each with a narrowing tip
 palm = []
 for i in range(6):
@@ -749,10 +893,175 @@ for i in range(8):
         palm.append(('Body', 'box', (.82, width, .05), (crown[0] + dx * reach, crown[1] + dy * reach, crown[2] + drop + lift), 'leaf' if (i + k) % 3 else 'greenD', None, (0, pitch, deg)))
 palm += [('Body', 'ball', (.26, .26, .26), (crown[0] + p[0], crown[1] + p[1], crown[2] - .18), 'brown') for p in ring(4, .2, 0)]
 build('PalmTree', palm)
-build('Rock', [('Body', 'ball', (1.4, 1.1, .8), (0, 0, .3), 'grey'), ('Body', 'ball', (.7, .6, .5), (.5, .3, .2), 'greyD')])
-build('Torch', [('Body', 'cyl', (.1, .1, 1.8), (0, 0, .9), 'woodD', None, None, 6), ('Body', 'cyl', (.25, .25, .2), (0, 0, 1.85), 'greyD', None, None, 6),
-                ('Body', 'cone', (.22, .22, .45), (0, 0, 2.15), 'flame', None, None, 5)], sockets=[('Flame', (0, 0, 2.15))])
-build('Crate', [('Body', 'box', (.8, .8, .8), (0, 0, .4), 'wood'), ('Body', 'box', (.82, .82, .12), (0, 0, .4), 'woodD'), ('Body', 'box', (.12, .82, .82), (0, 0, .4), 'woodD')])
+# A weathered boulder: a main stone, two leaning chunks and a cap of moss on the side out of the spray
+build('Rock', [('Body', 'ball', (1.5, 1.15, .85), (0, 0, .3), 'grey', None, (0, 8, 12)), ('Body', 'ball', (.8, .7, .62), (.55, .35, .2), 'greyD', None, (15, 10, 30)),
+               ('Body', 'ball', (.62, .52, .42), (-.62, -.32, .12), 'stone', None, (0, 20, 60)), ('Body', 'ball', (.8, .55, .14), (-.12, .14, .66), 'greenD', None, (4, -6, 20))])
+# A tiki torch: a banded bamboo pole, a rope-wrapped bowl and a two-tone flame
+build('Torch', [('Body', 'cyl', (.09, .09, 1.85), (0, 0, .93), 'bamboo', None, None, 6),
+                *[('Body', 'cyl', (.12, .12, .04), (0, 0, z), 'woodD', None, None, 6) for z in (.45, .95, 1.45)],
+                ('Body', 'cyl', (.26, .26, .32), (0, 0, 1.92), 'rope', None, None, 6),
+                *[('Body', 'cyl', (.29, .29, .05), (0, 0, z), 'woodD', None, None, 6) for z in (1.8, 2.04)],
+                ('Body', 'cone', (.26, .26, .5), (0, 0, 2.3), 'flame', None, None, 5), ('Body', 'cone', (.15, .15, .36), (.03, .02, 2.46), 'yellow', None, (0, 0, 30), 5)],
+      sockets=[('Flame', (0, 0, 2.2))])
+# A plank crate: corner posts, rims and a diagonal brace on every side
+build('Crate', [('Body', 'box', (.76, .76, .76), (0, 0, .4), 'wood'),
+                *[('Body', 'box', (.09, .09, .8), (x, y, .4), 'woodD') for x in (-.36, .36) for y in (-.36, .36)],
+                *[('Body', 'box', (.8, .08, .08), (0, y, z), 'woodD') for y in (-.37, .37) for z in (.04, .76)],
+                *[('Body', 'box', (.08, .8, .08), (x, 0, z), 'woodD') for x in (-.37, .37) for z in (.04, .76)],
+                *[('Body', 'box', (.95, .04, .08), (0, y, .4), 'woodD', None, (0, 45, 0)) for y in (-.39, .39)],
+                *[('Body', 'box', (.04, .95, .08), (x, 0, .4), 'woodD', None, (45, 0, 0)) for x in (-.39, .39)]])
+
+# ---- Town and shore dressing (WorldBuilder and LighthouseBuilder lay these out in groups)
+def house(name, wall, roof, trim, floors=2, w=5.0, d=4.4, door_x=0.0, awning=None):
+    """A plastered cottage: stone plinth, corner timbers, shuttered windows (flower boxes upstairs), a door with a step,
+    a gabled tiled roof along X and a chimney. Front (door) faces -Y; windows on every side, so it reads from anywhere."""
+    h = floors * 2.6
+    top = .3 + h
+    p = [('Body', 'box', (w + .24, d + .24, .3), (0, 0, .15), 'stoneD'),
+         ('Body', 'box', (w, d, h), (0, 0, .3 + h / 2), wall),
+         *[('Body', 'box', (.2, .2, h), (x, y, .3 + h / 2), trim) for x in (-w / 2, w / 2) for y in (-d / 2, d / 2)],
+         *[('Body', 'box', (w + .08, d + .08, .14), (0, 0, .3 + 2.6 * f), trim) for f in range(1, floors)],
+         ('Body', 'box', (w + .1, d + .1, .16), (0, 0, top - .08), trim)]
+    rise = d * .36
+    p.append(('Body', 'cyl', (d / .866, rise / .75, w), (0, 0, top + .25 * rise / .75), wall, None, (90, 0, 90), 3))   # the gable, solid
+    run = d / 2 + .45
+    slope = math.atan2(rise, d / 2)
+    length = run / math.cos(slope)
+    for s in (-1, 1):
+        p.append(('Body', 'box', (w + .6, length, .16), (0, s * (run / 2 - .12), top + rise - (run / 2) * math.tan(slope) + .1), roof, None, (-s * math.degrees(slope), 0, 0)))
+        for k in (1, 2, 3):   # rows of tiles down the slope
+            t = run * k / 4
+            p.append(('Body', 'box', (w + .6, .08, .07), (0, s * t, top + rise - t * math.tan(slope) + .2), roof + 'D', None, (-s * math.degrees(slope), 0, 0)))
+    p.append(('Body', 'box', (w + .7, .22, .18), (0, 0, top + rise + .12), trim))
+    p += [('Body', 'box', (.55, .55, rise + .9), (w / 2 - .9, d * .18, top + (rise + .9) / 2), 'stoneD'),
+          ('Body', 'box', (.68, .68, .14), (w / 2 - .9, d * .18, top + rise + .9), 'stone')]
+    # door and step
+    p += [('Body', 'box', (.95, .1, 1.85), (door_x, -d / 2 - .02, .3 + .93), 'woodD'),
+          ('Body', 'box', (1.2, .12, .14), (door_x, -d / 2 - .04, .3 + 1.92), trim),
+          ('Body', 'box', (1.3, .6, .16), (door_x, -d / 2 - .3, .08), 'stoneL'),
+          ('Body', 'ball', (.08, .08, .08), (door_x + .3, -d / 2 - .1, 1.2), 'gold')]
+    if awning:
+        p += [('Body', 'box', (.3, 1.1, .05), (door_x - .75 + i * .3, -d / 2 - .5, 2.6), awning if i % 2 == 0 else 'white', None, (16, 0, 0)) for i in range(6)]
+    def window(x, y, z, face):
+        nx, ny = (0, face) if y is not None else (face, 0)
+        px = x if y is not None else face * (w / 2 + .02)
+        py = y if y is not None else x
+        flat = (.72, .07, .85) if y is not None else (.07, .72, .85)
+        out = [('Body', 'box', flat, (px, py, z), 'glass')]
+        for s in (-1, 1):
+            sx, sy = (px + s * .52, py + ny * .02) if y is not None else (px + nx * .02, py + s * .52)
+            out.append(('Body', 'box', (.3, .07, .9) if y is not None else (.07, .3, .9), (sx, sy, z), trim))
+        out.append(('Body', 'box', (.95, .16, .08) if y is not None else (.16, .95, .08), (px + nx * .06, py + ny * .06, z - .46), 'stoneL'))
+        return out
+    for f in range(floors):
+        z = .3 + 1.45 + f * 2.6
+        for x in ([-w / 2 + 1.1, w / 2 - 1.1] if w > 3.5 else [0]):
+            if f == 0 and abs(x - door_x) < 1.2: continue
+            p += window(x, -d / 2 - .02, z, -1)
+            if f > 0:
+                p += [('Body', 'box', (.85, .22, .2), (x, -d / 2 - .14, z - .58), 'woodD'),
+                      ('Body', 'ball', (.85, .26, .24), (x, -d / 2 - .14, z - .42), 'leaf'),
+                      *[('Body', 'ball', (.1, .1, .1), (x + k * .2, -d / 2 - .22, z - .32), 'flower') for k in (-1.5, -.5, .5, 1.5)]]
+        for x in ([-w / 4, w / 4] if w > 3.5 else [0]):
+            p += window(x, d / 2 + .02, z, 1)
+        p += window(0, None, z, -1) + window(0, None, z, 1)
+    return p
+
+build('HouseA', house('HouseA', 'plaster', 'roofR', 'navy'))
+build('HouseB', house('HouseB', 'plasterY', 'roofT', 'woodD', awning='red'))
+build('HouseC', house('HouseC', 'plasterB', 'roofS', 'white', floors=1, w=6.0, d=4.6, door_x=-1.2))
+build('HouseD', house('HouseD', 'plasterP', 'roofR', 'white', floors=3, w=3.4, d=4.0))
+
+# A street lamp: an iron post and a glazed lantern (the game hangs a light on Socket_Light)
+build('Lamppost', [('Body', 'cyl', (.34, .34, .3), (0, 0, .15), 'iron', None, None, 8), ('Body', 'cyl', (.1, .1, 3.2), (0, 0, 1.8), 'iron', None, None, 6),
+                   ('Body', 'cyl', (.2, .2, .12), (0, 0, 3.35), 'iron', None, None, 6),
+                   ('Body', 'box', (.32, .32, .42), (0, 0, 3.62), 'lamp'),
+                   *[('Body', 'box', (.05, .05, .44), (x, y, 3.62), 'iron') for x in (-.17, .17) for y in (-.17, .17)],
+                   ('Body', 'cone', (.52, .52, .26), (0, 0, 3.96), 'iron', None, None, 4), ('Body', 'ball', (.08, .08, .08), (0, 0, 4.12), 'iron')],
+      sockets=[('Light', (0, 0, 3.62))])
+build('Bench', [*[('Body', 'box', (1.8, .12, .05), (0, -.2 + i * .14, .45), 'wood') for i in range(3)],
+                *[('Body', 'box', (1.8, .05, .12), (0, .2, .62 + i * .16), 'wood', None, (-12, 0, 0)) for i in range(2)],
+                *[('Body', 'box', (.06, .5, .45), (x, 0, .22), 'iron') for x in (-.75, .75)],
+                *[('Body', 'box', (.06, .06, .5), (x, .22, .65), 'iron', None, (-12, 0, 0)) for x in (-.75, .75)]])
+build('Barrel', [('Body', 'cyl', (.62, .62, .9), (0, 0, .45), 'wood', None, None, 10),
+                 ('Body', 'cyl', (.7, .7, .5), (0, 0, .45), 'wood', None, None, 10),
+                 *[('Body', 'cyl', (.66 if z in (.15, .75) else .72, .66 if z in (.15, .75) else .72, .05), (0, 0, z), 'iron', None, None, 10) for z in (.15, .32, .58, .75)],
+                 ('Body', 'cyl', (.58, .58, .02), (0, 0, .9), 'woodD', None, None, 10)])
+# A white picket fence, 4 m long (X), and a beach rope fence on posts
+build('Fence', [*[('Body', 'box', (.09, .04, .95), (-1.9 + i * .3, 0, .5), 'white') for i in range(13)],
+                *[('Body', 'cone', (.09, .04, .1), (-1.9 + i * .3, 0, 1.02), 'white', None, None, 4) for i in range(13)],
+                *[('Body', 'box', (4.0, .05, .08), (0, .04, z), 'white') for z in (.3, .75)],
+                *[('Body', 'box', (.14, .14, 1.1), (x, 0, .55), 'white') for x in (-2, 2)]])
+build('RopeFence', [*[('Body', 'cyl', (.14, .14, 1.0), (x, 0, .5), 'woodD', None, None, 6) for x in (-2, 0, 2)],
+                    *[('Body', 'box', (1.02, .04, .04), (x0 + h + .5, 0, .78), 'rope', None, (0, 7.4 if h == 0 else -7.4, 0)) for x0 in (-2, 0) for h in (0, 1)]])
+# A rack of fishing net drying between two poles, cork floats along its top
+build('NetRack', [*[('Body', 'cyl', (.12, .12, 2.3), (x, 0, 1.15), 'woodD', None, None, 6) for x in (-1.4, 1.4)],
+                  ('Body', 'box', (3.0, .08, .08), (0, 0, 2.2), 'woodD'),
+                  ('Body', 'box', (2.6, .03, 1.6), (0, .02, 1.3), 'net', None, (0, 0, 0)),
+                  *[('Body', 'box', (.03, .04, 1.6), (-1.2 + i * .3, .03, 1.3), 'rope') for i in range(9)],
+                  *[('Body', 'box', (2.6, .04, .03), (0, .03, .6 + i * .3), 'rope') for i in range(6)],
+                  *[('Body', 'ball', (.14, .14, .14), (-1.1 + i * .55, .02, 2.08), 'cork') for i in range(5)]])
+# A rowboat, bow toward -Y: plank sides, two thwarts, a pair of oars across them
+rb = [('Body', 'cyl', (2.6, .8, .2), (0, 0, .1), 'woodD', None, (0, 0, 90), 6),
+      ('Body', 'cyl', (3.0, 1.15, .36), (0, 0, .38), 'wood', None, (0, 0, 90), 6),
+      ('Body', 'cyl', (3.1, 1.22, .08), (0, 0, .6), 'white', None, (0, 0, 90), 6),
+      ('Body', 'cyl', (2.7, .95, .06), (0, 0, .62), 'woodD', None, (0, 0, 90), 6),
+      *[('Body', 'box', (.9, .22, .06), (0, y, .66), 'wood') for y in (-.45, .5)],
+      *[('Body', 'box', (.06, 2.3, .05), (s * .22, .25, .72), 'bamboo', None, (0, 0, s * 5)) for s in (-1, 1)],
+      *[('Body', 'box', (.16, .42, .03), (s * .27, 1.35, .72), 'bamboo', None, (0, 0, s * 5)) for s in (-1, 1)]]
+build('Rowboat', rb)
+# A stretch of wooden pier, 4 m long (Y) and 2.6 m wide, deck top at 1.2 m; its piles go 4 m down into the sand
+build('Pier', [*[('Body', 'box', (2.6, .44, .1), (0, -1.75 + i * .5, 1.15), 'wood' if i % 2 else 'bamboo') for i in range(8)],
+               *[('Body', 'box', (.14, 4.0, .22), (x, 0, .98), 'woodD') for x in (-1.1, 1.1)],
+               *[('Body', 'cyl', (.3, .3, 5.4), (x, y, -1.3), 'woodD', None, None, 6) for x in (-1.25, 1.25) for y in (-1.8, 1.8)],
+               *[('Body', 'box', (.08, .08, .9), (x, y, 1.6), 'woodD') for x in (-1.25, 1.25) for y in (-1.8, 0, 1.8)],
+               *[('Body', 'box', (.06, 3.7, .06), (x, 0, 1.92), 'rope') for x in (-1.25, 1.25)]])
+# The lifeguard's chair: four legs, a ladder, a little red-roofed hut on top and a flag
+build('LifeguardTower', [
+    *[('Body', 'box', (.14, .14, 2.3), (x, y, 1.15), 'white') for x in (-.8, .8) for y in (-.8, .8)],
+    *[('Body', 'box', (1.7, .08, .1), (0, y, .9), 'white', None, (0, 30, 0)) for y in (-.82, .82)],
+    ('Body', 'box', (2.0, 2.0, .14), (0, 0, 2.35), 'wood'),
+    *[('Body', 'box', (2.0, .06, .5), (0, y, 2.67), 'red') for y in (-1, 1)], ('Body', 'box', (.06, 2.0, .5), (1, 0, 2.67), 'red'),
+    ('Body', 'box', (1.3, 1.2, 1.3), (0, .3, 3.07), 'white'), ('Body', 'box', (.9, .05, .6), (0, -.32, 3.2), 'glass'),
+    *[('Body', 'box', (1.6, .82, .08), (0, .3 + s * .34, 3.92), 'red', None, (s * 22, 0, 0)) for s in (-1, 1)],
+    *[('Body', 'box', (.06, .06, 2.6), (x, -1.45, 1.2), 'white', None, (20, 0, 0)) for x in (-.35, .35)],
+    *[('Body', 'box', (.7, .06, .06), (0, -1.45 + z * .36, z), 'white') for z in (.4, .9, 1.4, 1.9)],
+    ('Body', 'cyl', (.05, .05, 1.6), (.75, .9, 4.0), 'white', None, None, 4), ('Body', 'box', (.6, .03, .4), (1.05, .9, 4.6), 'red')])
+# A signpost: a post with three arrow boards
+build('Signpost', [('Body', 'cyl', (.14, .14, 2.6), (0, 0, 1.3), 'woodD', None, None, 6), ('Body', 'cone', (.2, .2, .14), (0, 0, 2.66), 'woodD', None, None, 6),
+                   *[p for k, (z, yaw, col) in enumerate(((2.25, 20, 'wood'), (1.85, 150, 'bamboo'), (1.45, -70, 'wood')))
+                     for p in (('Body', 'box', (.9, .05, .26), (math.cos(math.radians(yaw)) * .45, math.sin(math.radians(yaw)) * .45, z), col, None, (0, 0, yaw)),
+                               ('Body', 'cone', (.26, .05, .2), (math.cos(math.radians(yaw)) * .98, math.sin(math.radians(yaw)) * .98, z), col, None, (0, 90, yaw), 3))]])
+build('Planter', [('Body', 'box', (1.4, .6, .5), (0, 0, .25), 'stoneL'), ('Body', 'box', (1.5, .7, .08), (0, 0, .52), 'stone'),
+                  ('Body', 'ball', (1.25, .5, .5), (0, 0, .62), 'leaf'), ('Body', 'ball', (.6, .4, .45), (-.3, .05, .82), 'greenD'),
+                  *[('Body', 'ball', (.12, .12, .12), (-.5 + i * .25, -.18 + (i % 2) * .3, .86), 'flower' if i % 2 else 'yellow') for i in range(5)]])
+# The town well in the square: a round stone kerb, two posts, a little roof, a winch and a bucket
+build('Well', [('Body', 'cyl', (1.9, 1.9, .8), (0, 0, .4), 'stone', None, None, 12), ('Body', 'cyl', (2.0, 2.0, .12), (0, 0, .84), 'stoneL', None, None, 12),
+               ('Body', 'cyl', (1.5, 1.5, .02), (0, 0, .7), 'navy', None, None, 12),
+               *[('Body', 'box', (.14, .14, 2.0), (x, 0, 1.7), 'woodD') for x in (-.85, .85)],
+               ('Body', 'cyl', (.12, .12, 1.7), (0, 0, 2.0), 'wood', None, (0, 90, 0), 6),
+               *[('Body', 'box', (2.1, .8, .07), (0, s * .32, 2.86), 'roofR', None, (s * 32, 0, 0)) for s in (-1, 1)],
+               ('Body', 'cyl', (.02, .02, .7), (0, 0, 1.6), 'rope', None, None, 4), ('Body', 'cyl', (.3, .3, .3), (0, 0, 1.15), 'wood', None, None, 8)])
+# Bunting: 10 m of string (X) with triangular pennants, sagging in the middle
+bunt = []
+for i in range(20):
+    x0, x1 = -5 + i * .5, -5 + (i + 1) * .5
+    z0, z1 = -.6 * (1 - (x0 / 5) ** 2), -.6 * (1 - (x1 / 5) ** 2)
+    bunt.append(('Body', 'box', (.52, .02, .02), ((x0 + x1) / 2, 0, (z0 + z1) / 2), 'rope', None, (0, -math.degrees(math.atan2(z1 - z0, .5)), 0)))
+    bunt.append(('Body', 'cone', (.34, .03, .36), ((x0 + x1) / 2, 0, (z0 + z1) / 2 - .2), ('red', 'yellow', 'blue', 'white', 'teal')[i % 5], None, (180, 0, 0), 3))
+build('Bunting', bunt)
+# A lobster pot: a slatted half-barrel cage
+build('LobsterPot', [('Body', 'box', (.9, .6, .06), (0, 0, .03), 'woodD'),
+                     *[('Body', 'tor', (.8, .8, .5), (x, 0, .03), 'woodD', None, (0, 90, 0), 8) for x in (-.4, 0, .4)],
+                     *[('Body', 'box', (.9, .03, .03), (0, math.cos(a) * .3, .03 + math.sin(a) * .3), 'bamboo') for a in (.5, 1.1, 1.57, 2.0, 2.6)],
+                     ('Body', 'cyl', (.2, .2, .04), (.46, 0, .2), 'rope', None, (0, 90, 0), 8)])
+# A harbour buoy: a red float with a white band and a little light mast
+build('Buoy', [('Body', 'cyl', (.9, .9, .6), (0, 0, .2), 'red', None, None, 10), ('Body', 'cyl', (.92, .92, .14), (0, 0, .38), 'white', None, None, 10),
+               ('Body', 'cone', (.9, .9, .5), (0, 0, .75), 'red', None, None, 10), ('Body', 'box', (.06, .06, .8), (0, 0, 1.3), 'iron'),
+               ('Body', 'ball', (.18, .18, .18), (0, 0, 1.75), 'lamp')])
+# A tuft of dune grass
+build('DuneGrass', [('Body', 'box', (.035, .015, .55 + (i % 3) * .12), (math.cos(a) * .1, math.sin(a) * .1, .25), 'grass' if i % 3 else 'leaf', None, (math.sin(i * 2.1) * 13, math.cos(i * 1.3) * 13, math.degrees(a)))
+                    for i, a in enumerate([k * 2 * math.pi / 13 for k in range(13)])])
 
 # The keep behind the town. Its upper room is the main menu: a fixed camera (Socket_Camera) looks out to sea
 # through the big arched window, like the 2D game's shop screen. Front (window) wall at y = 0, room toward +y.
@@ -1007,24 +1316,45 @@ for a in range(5):
     ang = a * 72 + 20
     d = (math.cos(math.radians(ang)), math.sin(math.radians(ang)), .35)
     spire.append(('Body', 'cone', (.7, .7, 2.2), (d[0] * 1.6, d[1] * 1.6, .6), 'coralD', None, aim(d), 5))
+# Vents on its back and sides (the front, +Y here, keeps clear for the glyphs) and roots spreading over the sand
+for k, (ang, z, ln) in enumerate(((200, 2.0, 1.2), (250, 3.4, 1.0), (300, 4.6, .8), (160, 5.4, .7), (340, 1.4, 1.1))):
+    d = (math.cos(math.radians(ang)), math.sin(math.radians(ang)), .5)
+    r = 1.7 - (z - .4) / .75 * .14
+    spire += [('Body', 'cyl', (.3, .3, ln), (d[0] * (r * .5 + ln * .3), d[1] * (r * .5 + ln * .3), z), 'coral', None, aim(d), 6),
+              ('Body', 'cyl', (.2, .2, .06), (d[0] * (r * .5 + ln * .62), d[1] * (r * .5 + ln * .62), z + ln * .25), 'heart', None, aim(d), 6)]
+for k in range(10):
+    a = k * 36 + 10
+    spire.append(('Body', 'box', (1.4, .22, .12), (math.cos(math.radians(a)) * 1.9, math.sin(math.radians(a)) * 1.9, .06), 'coralD', None, (0, 0, a)))
 build('BroodSpire', spire)
 
 # Beacon: an old stone bowl on a pillar, built by Saltmarrow's founders to light the way home. The game lights it.
 build('Beacon', [
-    ('Body', 'cyl', (1.4, 1.4, .3), (0, 0, .15), 'stoneD', None, None, 5),
-    ('Body', 'cyl', (.7, .7, 2.4), (0, 0, 1.5), 'stone', None, None, 5),
+    ('Body', 'cyl', (1.6, 1.6, .2), (0, 0, .1), 'stoneD', None, None, 5),
+    ('Body', 'cyl', (1.3, 1.3, .2), (0, 0, .3), 'stone', None, None, 5),
+    ('Body', 'cyl', (.7, .7, 2.4), (0, 0, 1.6), 'stone', None, None, 5),
+    *[('Body', 'cyl', (.82, .82, .12), (0, 0, z), 'wetD', None, None, 5) for z in (.9, 1.7, 2.5)],
     ('Body', 'cone', (1.6, 1.6, .7), (0, 0, 3.0), 'stoneD', None, (180, 0, 0), 5),
     ('Body', 'cyl', (1.5, 1.5, .12), (0, 0, 3.36), 'stone', None, None, 5),
+    *ring_of(5, .68, 3.5, (.22, .14, .3), 'wetD', phase=math.pi / 10),
+    ('Body', 'cyl', (.9, .9, .1), (0, 0, 3.4), 'black', None, None, 5),
     ('Body', 'box', (.12, .12, 1.1), (0, .38, 1.4), 'kelpD'), ('Body', 'box', (.1, .1, .8), (.3, -.3, 1.0), 'kelpD'),
+    *[('Body', 'ball', (.14, .14, .1), (math.cos(a) * .36, math.sin(a) * .36, z), 'shell') for a, z in ((.4, .6), (2.3, 1.2), (4.1, 2.1), (5.4, 2.8))],
 ], sockets=[('Flame', (0, 0, 3.5))])
 
 # Wreck hull: a ship on its side, ribs showing. 1.2 m across (the code's crest sits at 0.62), 5 m long.
 hull = [('Body', 'box', (1.2, 5, .25), (0, 0, .12), 'woodD'),
         ('Body', 'box', (.15, 5, 1.6), (.55, 0, .9), 'wood'), ('Body', 'box', (.15, 4.2, 1.2), (-.55, -.4, .7), 'wood'),
         ('Body', 'cone', (1.2, 1.2, 1.2), (0, -2.9, .9), 'woodD', None, (90, 0, 0), 4),
-        ('Body', 'box', (.1, .1, 3.2), (0, 1.0, 1.7), 'woodD', None, (25, 0, 0))]
+        ('Body', 'box', (.16, .6, .2), (0, -3.55, 1.45), 'woodD', None, (-30, 0, 0)),
+        ('Body', 'box', (1.3, .3, 1.5), (0, 2.45, .85), 'woodD'),
+        ('Body', 'box', (1.0, .06, .5), (0, 2.6, 1.5), 'wood', None, (0, 0, 8)),
+        ('Body', 'box', (.16, .16, .9), (0, .7, 3.1), 'woodD', None, (25, 30, 0)),
+        ('Body', 'box', (.1, .1, 3.2), (0, 1.0, 1.7), 'woodD', None, (25, 0, 0)),
+        ('Body', 'box', (.12, 1.4, .12), (-.4, -1.2, .35), 'rope', None, (0, 0, 15)),
+        *[('Body', 'ball', (.12, .12, .08), (.64, y, z), 'shell') for y, z in ((-2.3, .5), (-2.1, .3), (1.5, .4), (2.0, .55), (2.3, .3))]]
 for i in range(6):
     hull.append(('Body', 'box', (1.3, .12, .14), (0, -2 + i * .8, 1.75), 'woodD'))
+    hull.append(('Body', 'box', (.12, .12, 1.4 - (i % 2) * .5), (-.62, -2 + i * .8, 1.0), 'woodD'))
 hull.append(('Body', 'box', (.16, 1.6, .16), (.62, .6, 1.62), 'rust'))
 build('WreckHull', hull)
 
@@ -1048,8 +1378,14 @@ build('SupplyCache', [
 build('ExitGate', [
     ('Body', 'box', (1.1, 1.1, 5), (-3, 0, 2.5), 'stone'), ('Body', 'box', (1.1, 1.1, 5), (3, 0, 2.5), 'stone'),
     ('Body', 'box', (1.4, 1.4, .4), (-3, 0, .2), 'stoneD'), ('Body', 'box', (1.4, 1.4, .4), (3, 0, .2), 'stoneD'),
+    *[('Body', 'box', (1.22, 1.22, .14), (x, 0, z), 'wetD') for x in (-3, 3) for z in (1.6, 3.2, 4.75)],
     ('Body', 'box', (7.6, 1.2, .9), (0, 0, 5.35), 'stoneD'),
+    ('Body', 'box', (8.0, 1.36, .18), (0, 0, 5.88), 'stone'),
+    ('Body', 'cone', (1.0, .9, .7), (0, 0, 6.3), 'stoneD', None, None, 4),
+    *[('Body', 'box', (.5, .5, .5), (x, 0, 6.2), 'wet', None, (0, 0, 45)) for x in (-3.6, 3.6)],
     ('Body', 'box', (.14, .14, 2), (-2.5, -.6, 4), 'kelpD'), ('Body', 'box', (.12, .12, 1.4), (3.4, .55, 4.2), 'kelpD'),
+    ('Body', 'box', (.1, .1, 1.7), (-3.6, .6, 4.1), 'kelpD'), ('Body', 'box', (.1, .1, 1.1), (2.6, -.62, 4.4), 'kelpD'),
+    *[('Body', 'ball', (s_ * .9, s_ * .9, s_ * .6), (x, y, s_ * .2), 'stoneD') for x, y, s_ in ((-4.1, -.4, .8), (4.2, .3, .7), (-2.2, .8, .5))],
 ])
 
 # Heart cradle: five bone-white ribs closing over a stone basin, like fingers. One holds the Heart; the other is
@@ -1094,18 +1430,51 @@ build('Tidemother', mirror(tm))
 # Set dressing for the stages.
 # Arch: the kelp cathedral's ribs. Someone built these.
 arch = [('Body', 'box', (1, 1, 7), (-3.5, 0, 3.5), 'wet'), ('Body', 'box', (1, 1, 7), (3.5, 0, 3.5), 'wet')]
+for x in (-3.5, 3.5):
+    arch += [('Body', 'box', (1.4, 1.4, .5), (x, 0, .25), 'wetD'), ('Body', 'box', (1.3, 1.3, .3), (x, 0, 6.85), 'wetD'),
+             *[('Body', 'box', (1.06, 1.06, .1), (x, 0, z), 'wetD') for z in (2.2, 4.4)]]
 for i in range(7):
     a = math.radians(i * 30)
-    arch.append(('Body', 'box', (1.4, 1, .9), (-math.cos(a) * 3.5, 0, 7 + math.sin(a) * 2.2), 'wetD', None, (0, math.degrees(a) - 90, 0)))
-for x in (-3.3, 3.6, 0.4):
-    arch.append(('Body', 'box', (.16, .16, 3.0), (x, -.55, 5.0), 'kelpD'))
+    arch.append(('Body', 'box', (1.4 if i != 3 else 1.1, 1 if i != 3 else 1.3, .9 if i != 3 else 1.3), (-math.cos(a) * 3.5, 0, 7 + math.sin(a) * 2.2), 'wetD' if i != 3 else 'wet', None, (0, math.degrees(a) - 90, 0)))
+for x, ln in ((-3.3, 3.0), (3.6, 3.0), (0.4, 3.0), (-1.6, 1.8), (2.2, 2.2)):
+    arch.append(('Body', 'box', (.16, .16, ln), (x, -.55, 9.2 - ln / 2 - (abs(x) * .55)), 'kelpD'))
+arch += [('Body', 'ball', (.2, .2, .14), (x, -.5, z), 'shell') for x, z in ((-3.2, 1.2), (-3.9, 3.1), (3.3, 2.0), (3.8, 5.2), (-3.4, 5.6))]
 build('Arch', arch)
 
 # Mural slab: a carved stone panel. The game cuts the story into it (glyph decals on its -Y face at 0.26).
 build('MuralSlab', [
     ('Body', 'box', (3.2, .5, 2.6), (0, 0, 1.6), 'wet'),
     ('Body', 'box', (3.6, .7, .3), (0, 0, .15), 'wetD'), ('Body', 'box', (3.4, .6, .25), (0, 0, 3.0), 'wetD'),
+    *[('Body', 'box', (.16, .58, 2.4), (x, 0, 1.6), 'wetD') for x in (-1.6, 1.6)],
+    ('Body', 'cone', (.7, .5, .5), (0, 0, 3.35), 'wetD', None, None, 4),
+    ('Body', 'box', (.1, .1, 1.4), (1.5, .3, 2.2), 'kelpD'), ('Body', 'ball', (.6, .4, .5), (-1.9, .1, .3), 'stoneD'),
 ])
+
+# More of the seabed: a fallen column of the founders' stone, a fan of coral, a whale's ribs, and the cairns the
+# expedition stacks to mark its way down the lane.
+build('SeaPillar', [('Body', 'box', (1.5, 1.5, .4), (0, 0, .2), 'wetD'), ('Body', 'cyl', (1.0, 1.0, 3.4), (0, 0, 2.1), 'wet', None, None, 8),
+                    *[('Body', 'box', (.1, .12, 3.3), (math.cos(a) * .48, math.sin(a) * .48, 2.1), 'wetD', None, (0, 0, math.degrees(a))) for a in [k * math.pi / 4 for k in range(8)]],
+                    ('Body', 'cyl', (1.04, 1.04, .5), (.05, 0, 3.95), 'wet', None, (14, 8, 0), 8),
+                    ('Body', 'cyl', (.9, .9, .9), (1.6, .3, .45), 'wet', None, (0, 90, 15), 8), ('Body', 'cyl', (.9, .9, .7), (2.5, -.1, .42), 'wetD', None, (0, 84, 30), 8),
+                    ('Body', 'box', (.12, .12, 1.6), (.3, -.52, 2.8), 'kelpD'), *[('Body', 'ball', (.16, .16, .1), (x, y, z), 'shell') for x, y, z in ((.5, -.3, 1.2), (-.4, .35, 2.6), (.2, .5, .7))]])
+build('CoralFan', [('Body', 'cyl', (.6, .6, .3), (0, 0, .15), 'coralD', None, None, 6),
+                   *[('Body', 'box', (.12, .06, 1.3 - abs(k - 3) * .14), (math.sin((k - 3) * .32) * .55, 0, .3 + (1.3 - abs(k - 3) * .14) / 2 * .95), 'coral' if k % 2 else 'pink', None, (0, (k - 3) * 18, 0)) for k in range(7)],
+                   *[('Body', 'box', (.9 - j * .15, .04, .05), (0, 0, .55 + j * .3), 'coral', None, (0, 0, 0)) for j in range(3)],
+                   *[('Body', 'ball', (.1, .1, .1), (math.sin((k - 3) * .32) * 1.1, 0, 1.45 - abs(k - 3) * .14), 'pink') for k in range(0, 7, 2)]])
+ribs = [('Body', 'cyl', (.36, .36, 7.0), (0, 0, .25), 'bone', None, (90, 0, 0), 6),
+        ('Body', 'ball', (1.2, 1.6, .9), (0, -3.9, .45), 'bone'), ('Body', 'box', (.9, 1.2, .3), (0, -4.6, .2), 'bone', None, (-12, 0, 0))]
+for k in range(5):
+    y = -2.2 + k * 1.1
+    R = 1.7 - abs(k - 1.5) * .18
+    for sx in (-1, 1):
+        pts = [(sx * R * math.sin(math.radians(t)), .3 + R * (1 - math.cos(math.radians(t)))) for t in (0, 40, 80, 120)]
+        for (x0, z0), (x1, z1) in zip(pts, pts[1:]):
+            ln = math.hypot(x1 - x0, z1 - z0) + .08
+            ribs.append(('Body', 'box', (.16, .18, ln), ((x0 + x1) / 2, y, (z0 + z1) / 2), 'bone', None, (0, math.degrees(math.atan2(x1 - x0, z1 - z0)), 0)))
+build('Ribs', ribs)
+build('Cairn', [('Body', 'cyl', (1.0, .9, .3), (0, 0, .15), 'stoneD', None, (0, 0, 10), 6), ('Body', 'cyl', (.8, .7, .26), (.04, 0, .43), 'stone', None, (0, 4, 40), 6),
+                ('Body', 'cyl', (.6, .55, .24), (-.03, .02, .68), 'stoneD', None, (3, 0, 75), 6), ('Body', 'cyl', (.42, .4, .2), (0, 0, .9), 'stone', None, (0, -4, 20), 5),
+                ('Body', 'ball', (.26, .26, .22), (0, 0, 1.08), 'shellP' if 'shellP' in COL else 'shell'), ('Body', 'box', (.06, .06, .5), (.3, .2, .25), 'kelpD', None, (10, 0, 0))])
 
 # =====================================================================================  THE CASINO (the Lucky Barnacle)
 COL.update({'felt': (.08, .42, .26), 'feltD': (.05, .28, .17), 'cream': (.96, .92, .8)})
@@ -1367,7 +1736,8 @@ build('FishSpot', [
     ('Body', 'ball', (.2, .2, .22), (0, 0, .1), 'red'),
     ('Body', 'ball', (.2, .2, .1), (0, 0, .2), 'white'),
 ])
-COL.update({'cork': (.72, .55, .35)})
+COL.update({'cork': (.72, .55, .35), 'sandD': (.8, .66, .44),
+            'roofRD': (.55, .18, .14), 'roofTD': (.13, .36, .38), 'roofSD': (.26, .28, .34)})
 build('FishingRod', [
     ('Body', 'cyl', (.05, .05, .32), (0, .04, 0), 'cork', None, (90, 0, 0), 8),
     ('Body', 'cyl', (.03, .03, 1.5), (0, -.85, 0), 'woodD', None, (90, 0, 0), 6),
