@@ -224,6 +224,7 @@ Graphics changes go in one place first. `export()` in `Blender/generate_models.p
 
 - **Change all models:** edit `finish()`. Regenerating everything takes about 20 s headless and returns one line.
 - **Change one model or add one:** edit its `build(...)` data. Model data is short, and the shared helpers do the rest.
+- **Creature helpers** (the `ENEMIES` section): besides `box`, `cyl`, `cone`, `ball` and `tor`, creatures can use `uvs` (a low-poly UV sphere, rounder than `ball`), `dome` (its upper half, base on the piece's origin, size z = height) and `frus` (a cone with its top cut off). `rod(name, kind, a, b, width, col, joint)` places a piece from point `a` to point `b`, for limbs that bend (tentacles, claw arms, the eel's neck). Each creature's silhouette and why are in `docs/GDD.md` → *How they look*.
 - **Review:** `blender --background --factory-startup --python Blender/contact_sheet.py -- . out.png Name Name` renders many models into one image (baked shading only, no colours; viewing it costs one image, not one per model). Then check colours in the screenshot tour.
 - **After regenerating:** run Setup. Run `WorldBaker.Rebuild` and `ExpeditionBaker.Rebuild` if `Mats`, the level builders or the base materials changed. Don't commit unchanged FBX churn.
 - **Check the log for `Shader error`:** a shader that fails to compile silently falls back to URP/Lit, and the tests still pass.

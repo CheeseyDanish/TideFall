@@ -193,6 +193,22 @@ Every creature has a job. The **Field guide** (pause menu) lists each one's job 
 | **Giant Clam** (rare) | The treasure | Armour 10 while shut; drops **golden pearls** | Hit it when it gapes open |
 | **Glizzy Monster** (boss) | The boss | Huge, summons crabs, shakes the screen | Everyone, everything |
 
+### How they look
+Each creature is drawn around one silhouette that says its job, so you can tell them apart from the wall at a glance. All are low-poly primitives in flat colours (`Blender/generate_models.py`), and counts are in fives where it's free.
+- **Crabling**: a flat six-sided shell with **one huge pale chewing claw** (fiddler style) and a little one, and tall stalk eyes held up where you can shoot them.
+- **Hermit Crab**: a **conch far too big for it**: five banded whorls spiralling up and back, knobbed shoulders, a pink lip it hides in. The Mark sits on top.
+- **Drowner**: a drowned fisherman, hunched in a rotted **yellow oilskin and sou'wester**, with long arms ending in webbed hooks. The hat comes off with the head.
+- **Gull**: a fat bomber with a hooked bill and a mean brow, on M-bent wings with black tips, **carrying off a fish skeleton**.
+- **Puffer**: a round fish with a **red warning band** like a marker buoy, short spines, a little "o" of a mouth and huge worried eyes.
+- **Sea Urchin**: a dark ball of 25 long pale-tipped spines, beady eyes, and the five white teeth of its mouth.
+- **Jellyfish**: a smooth bell with a moon jelly's **four glowing rings**, a scalloped rim, a curtain of fine stingers and four long trailing tentacles.
+- **Shark**: kept as it was: tapered, countershaded, dropping jaw, forked tail.
+- **Eel**: an electric moray **reared up on its neck** to strike, gaping, with five glowing bands and a glowing tail tip.
+- **Shellback**: a high dome of six-sided plates (a crown and five around it) and a **horned bow** it rams with; the head peeks out under it.
+- **Saltwater Croc**: long and low, built to lie in the shallows with only its **eye turrets and nostril knob** showing; two rows of five scutes.
+- **Octopus**: a tall hooded mantle under angry brows and six suckered arms that curl at the tips, **the front two raised** to reach for you.
+- **Clawback**: an armoured lobster with its crusher claws **raised in a boxer's guard** before its face (the head shows in the gap), and a five-bladed tail fan.
+
 ### Losing limbs
 A limb coming off rarely ends it. Lost claws and arms halve its damage, legs slow it, and a stump keeps pumping for a few seconds. **Without one leg it hops and lists; without both it drags itself along on its arms** (and a Drowner can't climb). Even losing its **head or eyes** kills only 60% of the time (`headlessChance`): otherwise it **stumbles about blind** and bleeds out in 4 to 8 s, and whoever took its head gets the kill. A blow big enough to kill it outright still does. **Explosions blow limbs off** (`blastLimbChance`), never the head.
 
@@ -316,7 +332,7 @@ A skin changes how a weapon looks and nothing else, per weapon, from the Invento
 - **Deaths:** it's thrown along the killing blow, tumbles over and thumps onto the sand, then becomes the corpse.
 
 ### How creatures move
-Every creature speeds up and turns at a rate that suits its size, leans into its turns, kicks up sand on land, and differs a little from others of its kind. When chasing, a pack spreads wide of you and closes from the sides instead of queueing. Each kind has its own rhythm: crabs scuttle in zig-zag bursts, hermits dart and stop, drowners lurch, eels slither in wide S curves, jellyfish surge on each pulse, octopuses jet, sharks sweep, and a Clawback charges once it's seen you. All 13 regular creatures have new models with jointed legs, flippers, jaws or rippling segments (`Part_*`).
+Every creature speeds up and turns at a rate that suits its size, leans into its turns, kicks up sand on land, and differs a little from others of its kind. When chasing, a pack spreads wide of you and closes from the sides instead of queueing. Each kind has its own rhythm: crabs scuttle in zig-zag bursts, hermits dart and stop, drowners lurch, eels slither in wide S curves, jellyfish surge on each pulse, octopuses jet, sharks sweep, and a Clawback charges once it's seen you. The 13 regular creatures have jointed legs, flippers, jaws or rippling segments (`Part_*`); see *How they look* above.
 
 ### Guns (each player's own; bought with team sand dollars)
 | Gun | Price | Notes | Reload minigame |
