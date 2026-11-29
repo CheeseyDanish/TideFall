@@ -212,13 +212,33 @@ def spikes(n, r, center, size, col, upper_only=False):
     return out
 
 # =====================================================================================  ENEMIES
-# TideWall 3D — the creatures, redrawn. Limb names and overall sizes are as before (R5: the data's limbs still match); what's
-# new is the shape language (big readable silhouettes, eyes you can see from the wall, plates, teeth, undersides)
-# and jointed Part_* pieces the game animates (legs, flippers, jaws, body segments, antennae).
+# TideWall 3D — the creatures. Each one is drawn around one silhouette idea that says its job (the Field guide's role and
+# counter): the crabling's one huge chewing claw, the drowner's sou'wester, the gull's stolen fish, the clawback's raised
+# guard. Limb names and overall sizes match the data (R5); jointed Part_* pieces are animated by name (Enemy.AnimateParts).
+# Counts are kept in fives where it's free (plates, spines, teeth, bands, tail blades: docs/STORY.md).
 COL.update({'crabD': (.72, .25, .08), 'crabL': (1, .72, .45), 'hermD': (.55, .1, .08), 'shellD': (.55, .38, .3), 'sharkD': (.2, .26, .32),
             'gum': (.75, .2, .28), 'barn': (.72, .7, .62), 'rag': (.22, .24, .2), 'bone': (.92, .88, .75), 'lobD': (.5, .07, .06), 'lobL': (.92, .4, .22),
             'jellyG': (.7, .95, 1), 'octD': (.5, .1, .14), 'octL': (.95, .55, .5), 'turtleL': (.5, .62, .3), 'turtleB': (.78, .72, .42), 'pale': (.85, .92, .8), 'eelL': (.5, .62, .4),
-            'puffL': (1, .95, .7), 'gullD': (.35, .38, .42)})
+            'puffL': (1, .95, .7), 'gullD': (.35, .38, .42), 'oil': (.86, .66, .16), 'oilD': (.55, .4, .1), 'eelD': (.1, .13, .2), 'conch': (1, .62, .62)})
+
+# Rounder shapes for creatures: 'uvs' is a low-poly UV sphere (v segments), 'dome' its upper half (base on z = 0, size z
+# = height), 'frus' a cone with its top cut off. Everything else goes to the shared primitives.
+_shared_prim = prim
+def prim(kind, v):
+    if kind in ('uvs', 'dome'):
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=max(6, v), ring_count=max(4, v // 2 // 2 * 2), radius=.5)
+        o = bpy.context.active_object
+        if kind == 'dome':
+            bm = bmesh.new(); bm.from_mesh(o.data)
+            bmesh.ops.delete(bm, geom=[w for w in bm.verts if w.co.z < -1e-4], context='VERTS')
+            bmesh.ops.holes_fill(bm, edges=[e for e in bm.edges if e.is_boundary], sides=0)
+            for w in bm.verts: w.co.z *= 2
+            bm.to_mesh(o.data); bm.free()
+        return o
+    if kind == 'frus':
+        bpy.ops.mesh.primitive_cone_add(vertices=v, radius1=.5, radius2=.25, depth=1)
+        return bpy.context.active_object
+    return _shared_prim(kind, v)
 
 def eye(name, x, y, z, joint=None, r=.1, white='white', pupil='black', look=-1):
     """A cartoon eye: a white ball with a black pupil on the front."""
@@ -238,150 +258,201 @@ def leg(name, joint, reach, drop, col, tip):
             (name, 'box', (.07, .07, drop), (-reach * .95, 0, -drop * .42), tip, joint, (0, -12, 0)),
             (name, 'cone', (.07, .07, .1), (-reach * 1.0, 0, -drop * .95), tip, joint, (180, 0, 0), 4)]
 
-# ---- Crabling: a wide shell with a ridge, big unequal claws, stalk eyes, six walking legs
+def rod(name, kind, a, b, w, col, joint=None, v=6):
+    """A piece from a to b (in the joint's space), w thick: limbs that bend at angles."""
+    a, b = Vector(a), Vector(b)
+    return (name, kind, (w, w, (b - a).length), tuple((a + b) / 2), col, joint, aim(tuple(b - a)), v)
+
+# ---- Crabling (the swarm, chews the wall): a flat hex shell, ONE huge chewing claw like a fiddler's, and tall stalk eyes
+#      held up where you can shoot them
+cj, cr = (-.44, -.26, .4), (.42, -.24, .38)
 build('Crab', mirror([
-    ('Body', 'ball', (.95, .78, .36), (0, 0, .42), 'orange'),
-    ('Body', 'ball', (.7, .55, .2), (0, .05, .55), 'crabL'),
-    ('Body', 'ball', (.72, .62, .22), (0, -.02, .28), 'crabD'),
-    *[('Body', 'cone', (.08, .08, .1), (x, -.3, .55), 'crabD', None, None, 4) for x in (-.28, -.14, 0, .14, .28)],
-    ('Body', 'box', (.26, .04, .05), (0, -.38, .36), 'black'),
-    *teeth('Body', 4, -.09, .09, -.39, .33, .05),
-    *[p for k, (y) in enumerate((-.18, .04, .24)) for p in leg('Part_Leg%dL' % k, (-.38, y, .34), .32, .3, 'orange', 'crabD')],
-    ('Limb_ClawL', 'box', (.13, .28, .13), (-.05, -.12, 0), 'orange', (-.42, -.28, .42)),
-    ('Limb_ClawL', 'ball', (.3, .34, .22), (-.1, -.34, .02), 'crabD', (-.42, -.28, .42)),
-    ('Limb_ClawL', 'cone', (.11, .11, .22), (-.15, -.54, .06), 'crabL', (-.42, -.28, .42), (90, 0, 8), 5),
-    ('Limb_ClawL', 'cone', (.09, .09, .18), (-.05, -.52, -.03), 'crabL', (-.42, -.28, .42), (90, 0, -8), 5),
-    ('Limb_Eyes', 'cyl', (.05, .05, .24), (-.12, 0, .1), 'orange', (0, -.28, .5)),
-    ('Limb_Eyes', 'cyl', (.05, .05, .24), (.12, 0, .1), 'orange', (0, -.28, .5)),
-    *eye('Limb_Eyes', -.12, 0, .25, (0, -.28, .5), .08),
-    *eye('Limb_Eyes', .12, 0, .25, (0, -.28, .5), .08),
-]))
+    ('Body', 'cyl', (.94, .74, .2), (0, 0, .42), 'orange', None, None, 6),
+    ('Body', 'cyl', (.62, .46, .1), (0, .04, .55), 'crabL', None, None, 6),
+    ('Body', 'cyl', (.74, .58, .14), (0, 0, .29), 'crabD', None, None, 6),
+    ('Body', 'box', (.28, .05, .06), (0, -.36, .36), 'black'),
+    *teeth('Body', 4, -.09, .09, -.38, .33, .05),
+    *[p for k, y in enumerate((-.12, .06, .24)) for p in leg('Part_Leg%dL' % k, (-.4, y, .34), .34, .32, 'orange', 'crabD')],
+    *[p for s in (-1, 1) for p in [
+        ('Body', 'cone', (.08, .08, .16), (s * .3, -.24, .55), 'crabD', None, (-35, 0, -s * 25), 4),
+        ('Limb_Eyes', 'cyl', (.05, .05, .32), (s * .13, 0, .14), 'orange', (0, -.27, .5)),
+        *eye('Limb_Eyes', s * .13, 0, .32, (0, -.27, .5), .09)]],
+]) + [
+    # the big claw (left) and the little one (right): not mirrored
+    ('Limb_ClawL', 'box', (.15, .3, .15), (-.04, -.13, 0), 'orange', cj, (0, 0, 10)),
+    ('Limb_ClawL', 'box', (.3, .46, .28), (-.08, -.46, .06), 'crabL', cj, (0, 0, 6)),
+    ('Limb_ClawL', 'box', (.32, .08, .3), (-.08, -.22, .06), 'crabD', cj, (0, 0, 6)),
+    ('Limb_ClawL', 'cone', (.19, .19, .46), (-.12, -.9, .12), 'bone', cj, (96, 0, 6), 5),
+    ('Limb_ClawL', 'cone', (.15, .15, .4), (-.02, -.86, -.04), 'bone', cj, (84, 0, -6), 5),
+    ('Limb_ClawR', 'box', (.1, .2, .1), (.03, -.09, 0), 'orange', cr),
+    ('Limb_ClawR', 'uvs', (.17, .22, .15), (.05, -.24, .02), 'red2', cr, None, 8),
+    ('Limb_ClawR', 'cone', (.07, .07, .15), (.08, -.4, .05), 'bone', cr, (95, 0, 0), 4),
+    ('Limb_ClawR', 'cone', (.06, .06, .13), (.03, -.38, -.02), 'bone', cr, (85, 0, 0), 4),
+])
 
-# ---- Hermit crab: a spiral whelk shell far too big for it, and the Mark goes on top
-shell = [('Limb_Shell', 'ball', (.76, .8, .7), (0, .15, .22), 'shell', (0, .1, .3))]
-for k in range(4):
-    shell.append(('Limb_Shell', 'ball', (.62 - k * .13, .6 - k * .12, .46 - k * .08), (0, .28 + k * .15, .34 + k * .09), 'shellD' if k % 2 else 'shell', (0, .1, .3), (-30, 0, 0)))
-shell.append(('Limb_Shell', 'cone', (.2, .2, .3), (0, .78, .68), 'shell', (0, .1, .3), (-55, 0, 0), 6))
-shell += [('Limb_Shell', 'cone', (.08, .08, .14), (x, y, z), 'shellD', (0, .1, .3), None, 4) for x, y, z in ((-.3, .2, .5), (.3, .2, .5), (-.36, -.02, .26), (.36, -.02, .26))]
+# ---- Hermit crab (the turtler, pulls into its shell): a conch far too big for it, five banded whorls spiralling up and
+#      back, knobbed shoulders and a pink lip it hides in. The Mark goes on top (markHeight)
+hj = (0, .1, .3)
+shell = [('Limb_Shell', 'uvs', (.78, .82, .72), (0, .15, .22), 'shell', hj, None, 10)]
+for k in range(5):
+    s = .62 - k * .11
+    shell.append(('Limb_Shell', 'cyl', (s, s, .17), (0, .3 + k * .11, .47 + k * .1), 'shellD' if k % 2 else 'shell', hj, (-35, 0, k * 17), 10))
+shell.append(('Limb_Shell', 'cone', (.14, .14, .22), (0, .86, 1.0), 'shell', hj, (-35, 0, 0), 6))
+for x, y, z in ring(5, .36, .36, math.pi * .15):
+    if y < -.3: continue
+    shell.append(('Limb_Shell', 'cone', (.1, .1, .18), (x, y + .15, z), 'shellD', hj, aim((x, y, .35)), 4))
+shell += [('Limb_Shell', 'uvs', (.66, .14, .58), (0, -.24, .1), 'conch', hj, (-12, 0, 0), 10),
+          ('Limb_Shell', 'uvs', (.46, .1, .4), (0, -.28, .09), 'pink', hj, (-12, 0, 0), 10)]
 build('HermitCrab', mirror([
-    ('Body', 'ball', (.45, .5, .32), (0, -.12, .25), 'red'),
-    ('Body', 'ball', (.3, .22, .16), (0, -.3, .2), 'hermD'),
+    ('Body', 'ball', (.4, .36, .28), (0, -.3, .24), 'red'),
+    ('Body', 'ball', (.26, .18, .14), (0, -.44, .2), 'hermD'),
     *shell,
-    *[p for k, y in enumerate((-.16, .02)) for p in leg('Part_Leg%dL' % k, (-.18, y - .1, .22), .22, .22, 'red', 'hermD')],
-    ('Limb_ClawL', 'ball', (.24, .3, .18), (-.08, -.16, 0), 'hermD', (-.18, -.3, .25)),
-    ('Limb_ClawL', 'cone', (.08, .08, .16), (-.1, -.33, .03), 'red', (-.18, -.3, .25), (90, 0, 0), 5),
-    ('Limb_Eyes', 'cyl', (.04, .04, .18), (-.07, 0, .08), 'red', (0, -.3, .35)),
-    ('Limb_Eyes', 'cyl', (.04, .04, .18), (.07, 0, .08), 'red', (0, -.3, .35)),
-    *eye('Limb_Eyes', -.07, 0, .2, (0, -.3, .35), .065),
-    *eye('Limb_Eyes', .07, 0, .2, (0, -.3, .35), .065),
+    *[p for k, y in enumerate((-.32, -.14)) for p in leg('Part_Leg%dL' % k, (-.18, y, .22), .22, .22, 'red', 'hermD')],
+    ('Limb_ClawL', 'ball', (.24, .3, .18), (-.06, -.16, 0), 'hermD', (-.17, -.42, .25)),
+    ('Limb_ClawL', 'cone', (.08, .08, .16), (-.08, -.33, .03), 'red', (-.17, -.42, .25), (90, 0, 0), 5),
+    *[p for s in (-1, 1) for p in [
+        ('Limb_Eyes', 'cyl', (.04, .04, .2), (s * .07, 0, .09), 'red', (0, -.4, .34)),
+        *eye('Limb_Eyes', s * .07, 0, .22, (0, -.4, .34), .065)]],
 ]))
 
-# ---- Drowner: a hunched, bloated fish-man in a rotted oilskin: gills, a fin crest, barnacles, webbed claws, a gaping mouth
+# ---- Drowner (the climber): a drowned fisherman, hunched in a rotted yellow oilskin and sou'wester, with long arms and
+#      webbed hooks for hands. The hat goes with the head
+dh, da, dl = (0, -.14, 1.56), (-.4, -.04, 1.42), (-.17, .05, .8)
 build('Drowner', mirror([
-    ('Limb_LegL', 'box', (.2, .24, .5), (0, 0, -.24), 'fishG', (-.16, 0, .85)),
-    ('Limb_LegL', 'box', (.16, .2, .42), (0, .03, -.62), 'rag', (-.16, 0, .85)),
-    ('Limb_LegL', 'box', (.24, .42, .08), (0, -.12, -.82), 'fishG', (-.16, 0, .85)),
-    ('Body', 'ball', (.72, .58, .95), (0, .1, 1.2), 'fishG', None, (-22, 0, 0)),
-    ('Body', 'ball', (.5, .3, .62), (0, -.13, 1.12), 'pale', None, (-22, 0, 0)),
-    ('Body', 'ball', (.84, .62, .42), (0, .12, .84), 'rag'),
-    ('Body', 'cone', (.3, .12, .55), (-.24, .28, .62), 'rag', None, (172, 0, 6), 4),
-    *[('Body', 'ball', (.1, .1, .07), (x, y, z), 'barn') for x, y, z in ((.24, .32, 1.35), (-.2, .36, 1.2), (.05, .4, 1.05), (.32, .15, 1.0))],
-    *[('Body', 'cone', (.05, .2, .22), (0, .36 - k * .02, 1.65 - k * .22), 'teal', None, (-20, 0, 0), 4) for k in range(3)],
-    ('Limb_ArmL', 'ball', (.22, .22, .22), (0, 0, 0), 'fishG', (-.36, -.03, 1.45)),
-    ('Limb_ArmL', 'box', (.14, .62, .14), (-.02, -.3, -.1), 'fishG', (-.36, -.03, 1.45), (-8, 0, 0)),
-    ('Limb_ArmL', 'ball', (.22, .2, .1), (-.02, -.66, -.14), 'fishL', (-.36, -.03, 1.45)),
-    *[('Limb_ArmL', 'cone', (.05, .05, .15), (x - .02, -.8, -.14), 'bone', (-.36, -.03, 1.45), (90, 0, 0), 4) for x in (-.07, 0, .07)],
-    ('Limb_Head', 'ball', (.44, .48, .4), (0, -.05, .2), 'fishL', (0, -.14, 1.55)),
-    ('Limb_Head', 'ball', (.34, .24, .14), (0, -.2, .05), 'gum', (0, -.14, 1.55)),
-    *teeth('Limb_Head', 4, -.1, .1, -.28, .1, .08, (0, -.14, 1.55)),
-    *[('Limb_Head', 'box', (.02, .1, .1), (s * .2, .02, .2 + k * .06), 'teal', (0, -.14, 1.55)) for s in (-1, 1) for k in range(2)],
-    ('Limb_Head', 'cone', (.07, .34, .34), (0, .12, .46), 'teal', (0, -.14, 1.55), None, 4),
-    *eye('Limb_Head', -.12, -.2, .26, (0, -.14, 1.55), .075, 'yellow'),
-    *eye('Limb_Head', .12, -.2, .26, (0, -.14, 1.55), .075, 'yellow'),
+    ('Limb_LegL', 'box', (.21, .25, .44), (0, 0, -.2), 'oilD', dl),
+    ('Limb_LegL', 'box', (.15, .19, .4), (0, .05, -.56), 'fishG', dl),
+    ('Limb_LegL', 'box', (.26, .44, .07), (0, -.12, -.77), 'fishL', dl),
+    *[('Limb_LegL', 'cone', (.05, .05, .12), (x, -.36, -.78), 'bone', dl, (90, 0, 0), 4) for x in (-.08, 0, .08)],
+    ('Body', 'uvs', (.82, .66, .9), (0, .14, 1.16), 'oil', None, (-28, 0, 0), 10),
+    ('Body', 'uvs', (.34, .16, .44), (0, -.2, 1.1), 'fishL', None, (-28, 0, 0), 8),
+    ('Body', 'frus', (.88, .72, .42), (0, .1, .82), 'oil', None, (180, 0, 0), 8),
+    *[('Body', 'cone', (.16, .1, .26), (x, y, .56), 'oilD', None, (180, 0, 0), 4) for x, y in ((-.32, .1), (.3, .22), (-.1, .42), (.18, -.2), (-.22, -.18))],
+    ('Body', 'cyl', (.5, .42, .12), (0, -.04, 1.48), 'oilD', None, None, 8),
+    *[('Body', 'ball', (.1, .1, .07), (x, y, z), 'barn') for x, y, z in ((.24, .42, 1.3), (-.2, .45, 1.18), (.05, .5, 1.04), (.32, .3, .98), (-.3, .32, 1.36))],
+    *[('Body', 'cone', (.05, .22, .26), (0, .5 - k * .06, 1.5 - k * .2), 'teal', None, (-30, 0, 0), 4) for k in range(3)],
+    ('Limb_ArmL', 'ball', (.25, .25, .25), (0, 0, 0), 'oil', da),
+    ('Limb_ArmL', 'box', (.19, .42, .19), (-.02, -.2, -.06), 'oil', da, (-8, 0, 0)),
+    ('Limb_ArmL', 'box', (.13, .42, .13), (-.03, -.58, -.13), 'fishG', da, (-8, 0, 0)),
+    ('Limb_ArmL', 'uvs', (.28, .26, .08), (-.03, -.84, -.17), 'fishL', da, None, 8),
+    *[('Limb_ArmL', 'cone', (.05, .05, .17), (x - .03, -1.0, -.17), 'bone', da, (90, 0, 0), 4) for x in (-.09, 0, .09)],
+    ('Limb_Head', 'uvs', (.46, .5, .4), (0, -.06, .17), 'fishL', dh, None, 10),
+    ('Limb_Head', 'uvs', (.36, .2, .18), (0, -.27, .05), 'gum', dh, None, 8),
+    *teeth('Limb_Head', 4, -.1, .1, -.33, .11, .08, dh),
+    *teeth('Limb_Head', 3, -.07, .07, -.31, -.02, .06, dh, down=False),
+    *[('Limb_Head', 'box', (.02, .1, .1), (s * .23, .0, .1 + k * .06), 'teal', dh) for s in (-1, 1) for k in range(2)],
+    *eye('Limb_Head', -.15, -.22, .22, dh, .075, 'yellow'),
+    *eye('Limb_Head', .15, -.22, .22, dh, .075, 'yellow'),
+    ('Limb_Head', 'dome', (.46, .48, .22), (0, .02, .32), 'oil', dh, (-8, 0, 0), 10),
+    ('Limb_Head', 'cyl', (.72, .76, .04), (0, .03, .33), 'oil', dh, (-8, 0, 0), 12),
+    ('Limb_Head', 'box', (.62, .3, .04), (0, .38, .22), 'oilD', dh, (-35, 0, 0)),
 ]))
 
-# ---- Gull: a mean little bomber with heavy brows, a hooked beak, tucked feet and proper wing tips
+# ---- Gull (the raider, steals corpses): a fat bomber with a hooked bill and a mean brow, carrying off a fish skeleton,
+#      on long gull wings with an M-bend and black tips (shoot one and it drops)
+gw = (-.16, .02, .06)
 build('Gull', mirror([
-    ('Body', 'ball', (.38, .68, .34), (0, .02, 0), 'white'),
-    ('Body', 'ball', (.3, .5, .16), (0, .05, -.1), 'grey'),
-    ('Body', 'ball', (.27, .27, .27), (0, -.33, .1), 'white'),
-    ('Body', 'cone', (.11, .11, .26), (0, -.53, .07), 'yellow', None, (90, 0, 0), 5),
-    ('Body', 'cone', (.05, .05, .07), (0, -.65, .03), 'red', None, (180, 0, 0), 4),
-    *eye('Body', -.09, -.43, .15, None, .04),
-    *eye('Body', .09, -.43, .15, None, .04),
-    ('Body', 'box', (.09, .06, .02), (-.09, -.44, .2), 'black', None, (0, -18, 0)),
-    ('Body', 'box', (.09, .06, .02), (.09, -.44, .2), 'black', None, (0, 18, 0)),
-    ('Body', 'box', (.24, .28, .04), (0, .42, .02), 'gullD'),
-    ('Body', 'box', (.05, .14, .05), (-.07, .24, -.17), 'orange'), ('Body', 'box', (.05, .14, .05), (.07, .24, -.17), 'orange'),
-    ('Limb_WingL', 'box', (.48, .3, .04), (-.24, .02, 0), 'white', (-.15, 0, .05)),
-    ('Limb_WingL', 'box', (.34, .22, .04), (-.62, .05, .03), 'grey', (-.15, 0, .05), (0, -8, 0)),
-    ('Limb_WingL', 'box', (.2, .16, .045), (-.88, .08, .06), 'black', (-.15, 0, .05), (0, -12, 0)),
-]))
+    ('Body', 'uvs', (.4, .72, .36), (0, .04, 0), 'white', None, None, 10),
+    ('Body', 'uvs', (.34, .5, .18), (0, .14, .1), 'grey', None, None, 10),
+    ('Body', 'cone', (.26, .08, .32), (0, .46, .04), 'grey', None, (-90, 0, 0), 4),
+    ('Body', 'cone', (.18, .05, .1), (0, .62, .04), 'black', None, (-90, 0, 0), 4),
+    ('Body', 'uvs', (.28, .28, .28), (0, -.35, .12), 'white', None, None, 10),
+    ('Body', 'box', (.08, .26, .07), (0, -.57, .08), 'yellow'),
+    ('Body', 'cone', (.08, .08, .09), (0, -.71, .05), 'yellow', None, (180, 0, 0), 4),
+    ('Body', 'box', (.085, .05, .035), (0, -.65, .04), 'red'),
+    *[p for s in (-1, 1) for p in [
+        *eye('Body', s * .1, -.44, .17, None, .045, 'yellow'),
+        ('Body', 'box', (.1, .06, .025), (s * .1, -.45, .22), 'black', None, (0, s * 20, 0)),
+        ('Body', 'box', (.05, .05, .16), (s * .06, .16, -.2), 'orange')]],
+    ('Limb_WingL', 'box', (.5, .34, .04), (-.25, .02, .05), 'grey', gw, (0, 12, 0)),
+    ('Limb_WingL', 'box', (.5, .08, .035), (-.25, .2, .045), 'white', gw, (0, 12, 0)),
+    ('Limb_WingL', 'box', (.38, .26, .035), (-.66, .05, .08), 'grey', gw, (0, -8, 0)),
+    ('Limb_WingL', 'box', (.26, .18, .04), (-.94, .08, .04), 'black', gw, (0, -16, 0)),
+    ('Limb_WingL', 'box', (.06, .06, .045), (-.99, .08, .03), 'white', gw, (0, -16, 0)),
+]) + [
+    # the stolen fish, clutched in its feet
+    ('Body', 'cyl', (.035, .035, .5), (0, .16, -.3), 'bone', None, (90, 0, 0), 5),
+    ('Body', 'cone', (.14, .1, .18), (0, -.15, -.3), 'bone', None, (90, 0, 0), 4),
+    *[('Body', 'box', (.02, .02, .13), (0, .0 + k * .08, -.35), 'bone') for k in range(5)],
+    ('Body', 'cone', (.14, .03, .12), (0, .46, -.3), 'bone', None, (-90, 0, 0), 3),
+])
 
-# ---- Puffer: an offended beach ball with enormous eyes, kissy lips, side fins and a tail fin
+# ---- Puffer (the bomb): a round fish with a red warning band like a marker buoy, short spines, a little round 'o' of a
+#      mouth and enormous worried eyes. Puffs up to a spiky ball before it goes off
 build('Puffer', [
-    ('Body', 'ball', (.85, .85, .85), (0, 0, .5), 'yellow'),
-    ('Body', 'ball', (.66, .6, .42), (0, -.1, .4), 'puffL'),
-    *eye('Body', -.2, -.32, .68, None, .13),
-    *eye('Body', .2, -.32, .68, None, .13),
-    ('Body', 'box', (.16, .06, .03), (-.2, -.42, .84), 'orange2', None, (0, -18, 0)),
-    ('Body', 'box', (.16, .06, .03), (.2, -.42, .84), 'orange2', None, (0, 18, 0)),
-    ('Body', 'tor', (.28, .28, .3), (0, -.42, .46), 'orange', None, (90, 0, 0), 8),
-    ('Body', 'ball', (.1, .05, .06), (0, -.46, .46), 'gum'),
-    ('Body', 'cone', (.3, .08, .26), (0, .5, .54), 'orange', None, (-90, 0, 0), 4),
-    *spikes(16, .41, (0, 0, .5), (.07, .07, .2), 'orange2'),
+    ('Body', 'uvs', (.86, .86, .84), (0, 0, .5), 'yellow', None, None, 12),
+    ('Body', 'uvs', (.7, .66, .46), (0, -.06, .38), 'puffL', None, None, 12),
+    ('Body', 'cyl', (.88, .88, .12), (0, 0, .42), 'red', None, None, 16),
+    *eye('Body', -.2, -.3, .76, None, .14),
+    *eye('Body', .2, -.3, .76, None, .14),
+    ('Body', 'box', (.16, .06, .03), (-.21, -.38, .94), 'orange2', None, (0, 20, 0)),
+    ('Body', 'box', (.16, .06, .03), (.21, -.38, .94), 'orange2', None, (0, -20, 0)),
+    ('Body', 'tor', (.14, .14, .18), (0, -.42, .58), 'orange', None, (90, 0, 0), 8),
+    ('Body', 'cone', (.34, .06, .3), (0, .52, .52), 'orange', None, (-90, 0, 0), 4),
+    *spikes(15, .42, (0, 0, .5), (.08, .08, .18), 'orange2'),
     ('Part_FliL', 'cone', (.26, .05, .22), (-.1, 0, 0), 'orange', (-.4, -.05, .5), (0, -90, 0), 4),
     ('Part_FliR', 'cone', (.26, .05, .22), (.1, 0, 0), 'orange', (.4, -.05, .5), (0, 90, 0), 4),
 ])
 
-# ---- Eel: a long body in rippling segments, a dorsal crest, a gaping fanged head and glowing eyes
+# ---- Eel (the hunter, lunges from afar): an electric moray, reared up on its neck to strike, gaping. Five glowing bands
+#      down the body and a glowing tail tip (cut the tail and it can't leap)
+ej = (0, -1.02, .78)
 eel = [
-    ('Limb_Head', 'ball', (.34, .5, .28), (0, -.14, .03), 'greyD', (0, -.95, .3)),
-    ('Limb_Head', 'ball', (.3, .36, .1), (0, -.22, -.09), 'gum', (0, -.95, .3)),
-    *teeth('Limb_Head', 5, -.11, .11, -.36, .0, .09, (0, -.95, .3)),
-    *teeth('Limb_Head', 3, -.07, .07, -.36, -.08, .07, (0, -.95, .3), down=False),
-    *eye('Limb_Head', -.12, -.22, .13, (0, -.95, .3), .06, 'glow'),
-    *eye('Limb_Head', .12, -.22, .13, (0, -.95, .3), .06, 'glow'),
-    ('Limb_Head', 'cone', (.05, .2, .2), (0, .02, .2), 'teal', (0, -.95, .3), None, 4),
-    ('Body', 'cyl', (.3, .3, .55), (0, -.62, .28), 'greyD', None, (90, 0, 0), 8),
-    ('Limb_Tail', 'cone', (.22, .2, .9), (0, .45, 0), 'greyD', (0, .75, .25), (-90, 0, 0), 6),
-    ('Limb_Tail', 'box', (.03, .55, .3), (0, .65, .02), 'teal', (0, .75, .25)),
+    ('Limb_Head', 'uvs', (.34, .52, .28), (0, -.16, .02), 'eelD', ej, None, 10),
+    ('Limb_Head', 'box', (.26, .36, .06), (0, -.2, -.15), 'eelD', ej, (20, 0, 0)),
+    ('Limb_Head', 'uvs', (.26, .34, .1), (0, -.22, -.08), 'gum', ej, None, 8),
+    *teeth('Limb_Head', 5, -.11, .11, -.37, -.03, .09, ej),
+    *teeth('Limb_Head', 3, -.07, .07, -.33, -.16, .07, ej, down=False),
+    *eye('Limb_Head', -.13, -.24, .1, ej, .06, 'glow'),
+    *eye('Limb_Head', .13, -.24, .1, ej, .06, 'glow'),
+    ('Limb_Head', 'cone', (.05, .26, .2), (0, .04, .17), 'teal', ej, None, 4),
+    rod('Body', 'cyl', (0, -.4, .28), (0, -1.0, .76), .28, 'eelD', None, 8),
+    rod('Body', 'cyl', (0, -.68, .5), (0, -.72, .53), .3, 'glow', None, 8),
+    ('Limb_Tail', 'cone', (.22, .2, .9), (0, .45, 0), 'eelD', (0, .75, .25), (-90, 0, 0), 6),
+    ('Limb_Tail', 'box', (.03, .55, .26), (0, .6, .04), 'teal', (0, .75, .25)),
+    ('Limb_Tail', 'ball', (.1, .1, .1), (0, .88, 0), 'glow', (0, .75, .25)),
 ]
 for k, y in enumerate((-.3, -.02, .25, .52)):
     r = .3 - k * .012
-    eel += [('Part_Seg%d' % k, 'cyl', (r, r, .34), (0, 0, 0), 'greyD', (0, y, .27), (90, 0, 0), 8),
+    eel += [('Part_Seg%d' % k, 'cyl', (r, r, .34), (0, 0, 0), 'eelD', (0, y, .27), (90, 0, 0), 8),
+            ('Part_Seg%d' % k, 'cyl', (r * 1.06, r * 1.06, .06), (0, 0, 0), 'glow', (0, y, .27), (90, 0, 0), 8),
             ('Part_Seg%d' % k, 'box', (r * .7, .32, .05), (0, 0, -r * .46), 'eelL', (0, y, .27)),
-            ('Part_Seg%d' % k, 'cone', (.03, .24, .16), (0, 0, r * .55), 'teal', (0, y, .27), None, 4),
-            ('Part_Seg%d' % k, 'ball', (.05, .05, .05), (r * .4, 0, .03), 'glow', (0, y, .27)),
-            ('Part_Seg%d' % k, 'ball', (.05, .05, .05), (-r * .4, 0, .03), 'glow', (0, y, .27))]
+            ('Part_Seg%d' % k, 'cone', (.03, .24, .16), (0, 0, r * .55), 'teal', (0, y, .27), None, 4)]
 build('Eel', eel)
 
-# ---- Shellback: a domed shell of raised plates with a spiked ridge, a beaked head, heavy flippers
+# ---- Shellback (the escort and the ram): a high clean dome of six-sided plates (a crown and five around it) and a heavy
+#      horned bow it batters the wall with; the head, the only soft part, peeks out from under the bow
 turtle = [
-    ('Body', 'ball', (1.25, 1.45, .72), (0, 0, .45), 'greenD'),
-    ('Body', 'cyl', (1.36, 1.56, .1), (0, 0, .24), 'brown', None, None, 14),
-    ('Body', 'ball', (1.05, 1.25, .3), (0, 0, .17), 'turtleB'),
-    ('Body', 'cone', (.18, .22, .2), (0, .78, .22), 'turtleL', None, (-90, 0, 0), 5),
+    ('Body', 'uvs', (1.05, 1.25, .3), (0, 0, .17), 'turtleB', None, None, 10),
+    ('Body', 'dome', (1.3, 1.5, .62), (0, .02, .26), 'greenD', None, None, 12),
+    ('Body', 'cyl', (1.42, 1.62, .1), (0, .02, .27), 'brown', None, None, 10),
+    ('Body', 'cyl', (.42, .46, .06), (0, .02, .87), 'turtleL', None, None, 6),
+    ('Body', 'uvs', (.86, .4, .26), (0, -.66, .57), 'greenD', None, (-12, 0, 0), 10),
+    ('Body', 'uvs', (.8, .3, .1), (0, -.72, .46), 'brown', None, (-12, 0, 0), 10),
+    ('Body', 'cone', (.16, .16, .3), (-.3, -.84, .6), 'shellD', None, (70, 0, 12), 5),
+    ('Body', 'cone', (.16, .16, .3), (.3, -.84, .6), 'shellD', None, (70, 0, -12), 5),
+    ('Body', 'cone', (.18, .22, .2), (0, .8, .22), 'turtleL', None, (-90, 0, 0), 5),
 ]
-for x, y in ((0, -.42), (0, 0), (0, .42), (-.34, -.2), (.34, -.2), (-.34, .22), (.34, .22)):
-    z = .78 - (x * x + y * y) * .42
-    turtle.append(('Body', 'cyl', (.34, .36, .05), (x, y, z), 'turtleL', None, (y * 28, x * -28, 0), 6))
-for y in (-.42, 0, .42):
-    turtle.append(('Body', 'cone', (.12, .14, .17), (0, y, .86 - y * y * .35), 'brown', None, None, 4))
+for k in range(5):
+    a = math.pi / 2 + k * 2 * math.pi / 5
+    x, y = math.cos(a) * .62 * .65, math.sin(a) * .62 * .75 + .02
+    z = .26 + .62 * math.sqrt(1 - .62 * .62)
+    turtle.append(('Body', 'cyl', (.38, .4, .05), (x, y, z), 'turtleL', None, aim((x / .65 ** 2, (y - .02) / .75 ** 2, (z - .26) / .62 ** 2)), 6))
 for sx in (-1, 1):
     for sy, k in ((-1, 0), (1, 1)):
         turtle += [('Part_Fli%d%s' % (k, 'L' if sx < 0 else 'R'), 'ball', (.3, .52, .13), (sx * .2, sy * .12, -.04), 'turtleL', (sx * .42, sy * .42, .24), (0, sx * 16, 0))]
+tj = (0, -.72, .34)
 turtle += [
-    ('Limb_Head', 'ball', (.38, .5, .34), (0, -.22, .02), 'turtleL', (0, -.7, .4)),
-    ('Limb_Head', 'cone', (.18, .18, .17), (0, -.47, -.02), 'greyD', (0, -.7, .4), (90, 0, 0), 5),
-    *eye('Limb_Head', -.13, -.36, .1, (0, -.7, .4), .06),
-    *eye('Limb_Head', .13, -.36, .1, (0, -.7, .4), .06),
-    ('Limb_Head', 'box', (.12, .05, .02), (-.13, -.38, .17), 'greenD', (0, -.7, .4), (0, -15, 0)),
-    ('Limb_Head', 'box', (.12, .05, .02), (.13, -.38, .17), 'greenD', (0, -.7, .4), (0, 15, 0)),
+    ('Limb_Head', 'uvs', (.38, .5, .34), (0, -.22, .02), 'turtleL', tj, None, 10),
+    ('Limb_Head', 'cone', (.18, .18, .17), (0, -.47, -.02), 'greyD', tj, (90, 0, 0), 5),
+    *eye('Limb_Head', -.13, -.36, .08, tj, .06),
+    *eye('Limb_Head', .13, -.36, .08, tj, .06),
+    ('Limb_Head', 'box', (.12, .05, .02), (-.13, -.38, .15), 'greenD', tj, (0, -15, 0)),
+    ('Limb_Head', 'box', (.12, .05, .02), (.13, -.38, .15), 'greenD', tj, (0, 15, 0)),
 ]
 build('Turtle', turtle)
 
-# ---- Shark: tapered and countershaded, gill slits, a jaw that drops on the attack, swept fins, a forked tail
+# ---- Shark (the sea's guard): kept. Tapered and countershaded, gill slits, a jaw that drops on the attack, swept fins,
+#      a forked tail: it already says "shark" from any distance
 build('Shark', [
     ('Body', 'ball', (.92, 2.7, .9), (0, .1, .62), 'shark'),
     ('Body', 'ball', (.78, 2.4, .48), (0, .05, .38), 'belly'),
@@ -404,15 +475,15 @@ build('Shark', [
     ('Limb_Tail', 'cone', (.08, .36, .5), (0, .74, -.16), 'sharkD', (0, 1.25, .62), (152, 0, 0), 4),
 ])
 
-# ---- Croc: long and low, ridged back, a real snout with interlocking teeth, four splayed legs
+# ---- Croc (the ambusher): long and low, built to lie in the shallows with only its eye turrets and nostril knob showing.
+#      Two rows of five back scutes, slit pupils, a snout with interlocking teeth, four splayed legs
 croc = [
     ('Body', 'ball', (1.15, 2.2, .5), (0, .08, .42), 'croc'),
     ('Body', 'ball', (.95, 1.95, .3), (0, .05, .28), 'pale'),
 ]
-for y in (-.7, -.35, 0, .35, .7, 1.0):
+for y in (-.6, -.3, 0, .3, .6):
     for sx in (-.2, .2):
-        croc.append(('Body', 'cone', (.17, .22, .17), (sx, y, .68), 'crocD', None, None, 4))
-    croc.append(('Body', 'box', (.1, .22, .05), (.4, y, .55), 'crocD')); croc.append(('Body', 'box', (.1, .22, .05), (-.4, y, .55), 'crocD'))
+        croc.append(('Body', 'cone', (.18, .24, .18), (sx, y, .68), 'crocD', None, None, 4))
 for k, (sx, sy) in enumerate(((-1, -1), (1, -1), (-1, 1), (1, 1))):
     nm = 'Part_Leg%d%s' % (k, 'L' if sx < 0 else 'R')
     croc += [(nm, 'box', (.26, .3, .2), (sx * .1, 0, -.06), 'croc', (sx * .4, sy * .62, .28), (0, sx * 18, 0)),
@@ -423,50 +494,61 @@ croc += [
     ('Limb_Head', 'box', (.5, 1.0, .2), (0, -1.0, .02), 'croc', hj),
     ('Limb_Head', 'box', (.48, 1.0, .1), (0, -1.0, -.16), 'crocD', hj),
     ('Limb_Head', 'box', (.42, .92, .05), (0, -1.0, -.08), 'gum', hj),
-    ('Limb_Head', 'ball', (.2, .18, .13), (-.14, -1.45, .13), 'crocD', hj),
-    ('Limb_Head', 'ball', (.2, .18, .13), (.14, -1.45, .13), 'crocD', hj),
+    ('Limb_Head', 'uvs', (.26, .18, .14), (0, -1.44, .13), 'crocD', hj, None, 8),
+    ('Limb_Head', 'ball', (.05, .05, .05), (-.06, -1.5, .18), 'black', hj),
+    ('Limb_Head', 'ball', (.05, .05, .05), (.06, -1.5, .18), 'black', hj),
     *[('Limb_Head', 'cone', (.06, .06, .12), (s * .23, -.62 - k * .17, -.09), 'bone', hj, (180, 0, 0), 4) for s in (-1, 1) for k in range(5)],
     *[('Limb_Head', 'cone', (.05, .05, .1), (s * .2, -.7 - k * .17, -.1), 'bone', hj, None, 4) for s in (-1, 1) for k in range(4)],
-    *eye('Limb_Head', -.24, -.32, .22, hj, .09, 'yellow'),
-    *eye('Limb_Head', .24, -.32, .22, hj, .09, 'yellow'),
-    ('Limb_Head', 'box', (.2, .06, .03), (-.24, -.36, .32), 'crocD', hj, (0, -15, 0)),
-    ('Limb_Head', 'box', (.2, .06, .03), (.24, -.36, .32), 'crocD', hj, (0, 15, 0)),
+]
+for s in (-1, 1):
+    croc += [('Limb_Head', 'uvs', (.24, .26, .2), (s * .21, -.3, .2), 'croc', hj, None, 8),
+             ('Limb_Head', 'uvs', (.15, .1, .13), (s * .21, -.41, .25), 'yellow', hj, None, 8),
+             ('Limb_Head', 'box', (.025, .02, .11), (s * .21, -.46, .25), 'black', hj),
+             ('Limb_Head', 'box', (.2, .06, .03), (s * .21, -.38, .33), 'crocD', hj, (0, s * 15, 0))]
+croc += [
     ('Limb_Tail', 'cone', (.72, .42, 1.85), (0, .9, 0), 'croc', (0, 1.1, .4), (-90, 0, 0), 6),
     *[('Limb_Tail', 'cone', (.05, .18, .18), (0, .25 + k * .32, .2 - k * .03), 'crocD', (0, 1.1, .4), None, 4) for k in range(5)],
 ]
 build('Croc', croc)
 
-# ---- Urchin: a dark ball of long banded spines, with two beady eyes peering out from among them
-urchin = [('Body', 'ball', (.72, .72, .72), (0, 0, .42), 'purpleD')]
-urchin += spikes(22, .36, (0, 0, .42), (.11, .11, .5), 'purple')
-urchin += spikes(22, .49, (0, 0, .42), (.06, .06, .2), 'pinkL')
-urchin += eye('Body', -.13, -.33, .5, None, .07, 'yellow') + eye('Body', .13, -.33, .5, None, .07, 'yellow')
+# ---- Urchin (the mine): a dark ball bristling with long pale-tipped spines, two beady eyes peering out, and the five
+#      white teeth of its mouth. Never touch it
+uc = (0, 0, .42)
+urchin = [('Body', 'uvs', (.72, .72, .7), uc, 'purpleD', None, None, 10)]
+urchin += spikes(25, .36, uc, (.1, .1, .62), 'purple')
+urchin += spikes(25, .58, uc, (.055, .055, .2), 'pinkL')
+urchin += eye('Body', -.13, -.33, .52, None, .07, 'yellow') + eye('Body', .13, -.33, .52, None, .07, 'yellow')
+urchin += [('Body', 'cone', (.05, .05, .1), (x, -.37, z + .3), 'bone', None, (90, 0, 0), 4) for x, z, _ in ring(5, .06, 0, math.pi / 2)]
 build('Urchin', urchin)
 
-# ---- Jellyfish: a ribbed bell over a glowing core, a frill, and trailing tentacles with bends in them
+# ---- Jellyfish (the snare): a smooth bell with a moon jelly's four glowing rings showing through, a scalloped rim, a
+#      curtain of fine stingers and four long trailing tentacles (cut them to weaken the sting)
 bell = [
-    ('Body', 'ball', (1.05, 1.05, .78), (0, 0, 1.4), 'pink'),
-    ('Body', 'ball', (.62, .62, .42), (0, 0, 1.3), 'jellyG'),
-    ('Body', 'ball', (.3, .3, .24), (0, 0, 1.36), 'glow'),
-    ('Body', 'cyl', (.98, .98, .1), (0, 0, 1.08), 'pinkL', None, None, 12),
+    ('Body', 'dome', (1.1, 1.1, .66), (0, 0, 1.08), 'pink', None, None, 12),
+    ('Body', 'cyl', (.96, .96, .06), (0, 0, 1.06), 'pinkL', None, None, 12),
 ]
-for k in range(10):
-    a = k * .628
-    bell.append(('Body', 'box', (.07, .13, .16), (math.cos(a) * .5, math.sin(a) * .5, 1.0), 'pink', None, (0, 0, math.degrees(a))))
-    bell.append(('Body', 'ball', (.08, .08, .08), (math.cos(a) * .44, math.sin(a) * .44, 1.46), 'jellyG'))
-bell += eye('Body', -.15, -.45, 1.42, None, .06) + eye('Body', .15, -.45, 1.42, None, .06)
-for i, p in enumerate(ring(4, .28, 1.05, .4)):
+for x, y, _ in ring(4, .22, 0, math.pi / 4):
+    z = 1.08 + .66 * math.sqrt(1 - (.22 / .55) ** 2)
+    bell.append(('Body', 'tor', (.26, .26, .3), (x, y, z), 'glow', None, aim((x / .55 ** 2, y / .55 ** 2, (z - 1.08) / .66 ** 2)), 10))
+bell += [('Body', 'uvs', (.17, .17, .1), p, 'pinkL', None, None, 6) for p in ring(10, .53, 1.08)]
+bell += [('Body', 'cyl', (.025, .025, .5), (x, y, .82), 'jellyG', None, None, 4) for x, y, _ in ring(10, .48, 0, .3)]
+bell += [('Body', 'cone', (.18, .08, .7), (x, y, .72), 'pinkL', None, (180, 0, math.degrees(a)), 5)
+         for a, (x, y, _) in zip((0, 1.57, 3.14, 4.71), ring(4, .08, 0))]
+bell += eye('Body', -.15, -.5, 1.3, None, .06) + eye('Body', .15, -.5, 1.3, None, .06)
+for i, p in enumerate(ring(4, .3, 1.05, .4)):
     nm = 'Limb_Tent%d' % (i + 1)
-    bell += [(nm, 'cyl', (.07, .07, .4), (0, 0, -.2), 'pinkL', p, None, 5),
-             (nm, 'cyl', (.055, .055, .35), (.04, .02, -.53), 'pink', p, (8, -8, 0), 5),
-             (nm, 'cone', (.05, .05, .32), (.05, .05, -.85), 'jellyG', p, (180, 0, 0), 5)]
+    bell += [rod(nm, 'cyl', (0, 0, 0), (.04, .03, -.36), .07, 'pinkL', p, 5),
+             rod(nm, 'cyl', (.04, .03, -.36), (-.03, -.01, -.68), .055, 'pink', p, 5),
+             rod(nm, 'cyl', (-.03, -.01, -.68), (.02, .02, -.88), .045, 'pinkL', p, 5),
+             rod(nm, 'cone', (.02, .02, -.86), (.02, .02, -1.0), .07, 'jellyG', p, 5)]
 build('Jellyfish', bell)
 
-# ---- Octopus: a big bulb of a head, spotted, with slit-pupil eyes under angry brows, a siphon, and suckered tapering arms
+# ---- Octopus (the controller, grabs from range): a tall hooded mantle under angry brows, and six suckered arms that curl
+#      at the tips; the two front arms are raised to reach for you
 oct_parts = [
-    ('Body', 'ball', (.95, .95, 1.2), (0, .18, 1.0), 'red'),
-    ('Body', 'ball', (.72, .72, .36), (0, 0, .58), 'octD'),
-    *[('Body', 'ball', (.13, .1, .13), (x, y, z), 'octD') for x, y, z in ((-.3, .35, 1.25), (.32, .28, 1.05), (.05, .55, 1.3), (-.15, .42, .85), (.25, .48, .8), (0, .32, 1.5))],
+    ('Body', 'uvs', (.95, .95, 1.2), (0, .2, 1.05), 'red', None, (-12, 0, 0), 10),
+    ('Body', 'uvs', (.78, .78, .36), (0, 0, .58), 'octD', None, None, 10),
+    *[('Body', 'ball', (.13, .1, .13), (x, y, z), 'octD') for x, y, z in ((-.3, .4, 1.3), (.32, .34, 1.1), (.05, .6, 1.35), (-.15, .48, .9), (.25, .54, .85))],
     ('Body', 'ball', (.26, .26, .26), (-.23, -.25, .95), 'yellow'),
     ('Body', 'ball', (.26, .26, .26), (.23, -.25, .95), 'yellow'),
     ('Body', 'box', (.15, .04, .05), (-.23, -.38, .95), 'black'),
@@ -475,16 +557,27 @@ oct_parts = [
     ('Body', 'box', (.3, .08, .05), (.23, -.34, 1.12), 'octD', None, (0, 18, 0)),
     ('Body', 'cyl', (.13, .13, .28), (.42, -.08, .72), 'octD', None, (0, 60, 0), 6),
 ]
-for i, p in enumerate(ring(6, .35, .45)):
+for i, p in enumerate(ring(6, .32, .48)):
     nm = 'Limb_Tent%d' % (i + 1)
-    d = Vector((p[0], p[1], -.45)).normalized()
-    a = aim(tuple(d))
-    oct_parts += [(nm, 'cone', (.36, .36, 1.05), (p[0] * 1.2, p[1] * 1.2, -.18), 'red2', p, a, 6)]
-    for k in (-.32, -.14, .04):
-        oct_parts.append((nm, 'ball', (.09, .09, .06), (p[0] * 1.2 + d.x * k, p[1] * 1.2 + d.y * k, -.18 + d.z * k - .09), 'octL', p))
+    h = Vector((p[0], p[1], 0)).normalized()
+    up = Vector((0, 0, 1))
+    front = p[1] < -.1
+    a = Vector((0, 0, 0))
+    b = a + (h * .55 + up * (.15 if front else -.4))
+    c = b + (h * .35 + up * (.4 if front else -.04))
+    d = c + (-h * .14 + up * .16)
+    oct_parts += [rod(nm, 'frus', a, b, .3, 'red2', p, 6),
+                  rod(nm, 'frus', b - (b - a) * .08, c, .17, 'red2', p, 6),
+                  rod(nm, 'cone', c - (c - b) * .1, d, .1, 'red2', p, 5)]
+    for t in (.3, .65):
+        q = a + (b - a) * t
+        oct_parts.append((nm, 'ball', (.09, .09, .06), tuple(q - up * .1 + h * .02), 'octL', p))
+    oct_parts.append((nm, 'ball', (.07, .07, .05), tuple(b + (c - b) * .5 - up * .06), 'octL', p))
 build('Octopus', oct_parts)
 
-# ---- Clawback: an armoured lobster: plated thorax, a segmented tail that sways, huge crusher claws, long antennae
+# ---- Clawback (the bruiser, blocks from the front): an armoured lobster with its two great crusher claws raised in a
+#      boxer's guard before its face (the head shows in the gap), long antennae, and a tail fan of five blades
+cj = (-.42, -.62, .55)
 lob = [
     ('Body', 'ball', (.95, 1.15, .62), (0, -.1, .56), 'red'),
     ('Body', 'ball', (.78, .95, .4), (0, -.1, .4), 'lobL'),
@@ -493,25 +586,25 @@ lob = [
     *[p for k, y in enumerate((-.3, -.05, .2, .42)) for p in leg('Part_Leg%dL' % k, (-.36, y, .36), .36, .32, 'red', 'lobD')],
     ('Limb_Head', 'ball', (.54, .44, .38), (0, -.15, 0), 'red', (0, -.6, .65)),
     ('Limb_Head', 'cone', (.12, .3, .1), (0, -.38, .13), 'lobD', (0, -.6, .65), (90, 0, 0), 4),
-    ('Limb_Head', 'cyl', (.035, .035, 1.1), (-.1, -.55, .3), 'lobD', (0, -.6, .65), (-60, 0, -14), 5),
-    ('Limb_Head', 'cyl', (.035, .035, 1.1), (.1, -.55, .3), 'lobD', (0, -.6, .65), (-60, 0, 14), 5),
-    ('Limb_Head', 'cyl', (.03, .03, .55), (-.15, -.32, .05), 'lobL', (0, -.6, .65), (-90, 0, -35), 5),
-    ('Limb_Head', 'cyl', (.03, .03, .55), (.15, -.32, .05), 'lobL', (0, -.6, .65), (-90, 0, 35), 5),
+    ('Limb_Head', 'cyl', (.035, .035, 1.1), (-.1, -.3, .52), 'lobD', (0, -.6, .65), (-35, 0, -32), 5),
+    ('Limb_Head', 'cyl', (.035, .035, 1.1), (.1, -.3, .52), 'lobD', (0, -.6, .65), (-35, 0, 32), 5),
     *eye('Limb_Head', -.14, -.3, .17, (0, -.6, .65), .08),
     *eye('Limb_Head', .14, -.3, .17, (0, -.6, .65), .08),
-    ('Limb_ClawL', 'cyl', (.16, .16, .6), (-.1, -.3, 0), 'red', (-.45, -.55, .5), (90, 0, 0), 6),
-    ('Limb_ClawL', 'ball', (.52, .68, .32), (-.16, -.82, .05), 'lobD', (-.45, -.55, .5)),
-    ('Limb_ClawL', 'ball', (.3, .4, .18), (-.18, -.8, .17), 'red', (-.45, -.55, .5)),
-    ('Limb_ClawL', 'cone', (.2, .2, .44), (-.26, -1.26, .06), 'lobL', (-.45, -.55, .5), (90, 0, 6), 5),
-    ('Limb_ClawL', 'cone', (.15, .15, .34), (-.04, -1.22, .0), 'lobL', (-.45, -.55, .5), (90, 0, -6), 5),
-    *teeth('Limb_ClawL', 3, -.22, -.06, -1.1, .02, .06, (-.45, -.55, .5)),
+    rod('Limb_ClawL', 'cyl', (0, 0, 0), (.06, -.4, .22), .17, 'red', cj, 6),
+    rod('Limb_ClawL', 'cyl', (.06, -.4, .22), (.1, -.52, .42), .15, 'red', cj, 6),
+    ('Limb_ClawL', 'uvs', (.44, .28, .6), (.08, -.6, .58), 'lobD', cj, (0, 0, -8), 10),
+    ('Limb_ClawL', 'uvs', (.32, .1, .42), (.08, -.73, .56), 'red', cj, (0, 0, -8), 8),
+    *[('Limb_ClawL', 'cone', (.08, .08, .12), (.08 + dx, -.78, .56 + dz), 'lobL', cj, (90, 0, 0), 4) for dx, dz in ((-.08, .1), (.08, .1), (0, -.08))],
+    ('Limb_ClawL', 'cone', (.18, .18, .4), (.0, -.6, 1.02), 'lobL', cj, (0, -10, 0), 5),
+    ('Limb_ClawL', 'cone', (.14, .14, .32), (.17, -.6, .96), 'lobL', cj, (0, 14, 0), 5),
 ]
 for k in range(3):
     w = .78 - k * .13
     lob += [('Part_Seg%d' % k, 'ball', (w, .42, .46 - k * .05), (0, .1, 0), 'red', (0, .5 + k * .33, .46 - k * .04)),
             ('Part_Seg%d' % k, 'box', (w * .98, .06, .05), (0, .1, .2 - k * .02), 'lobD', (0, .5 + k * .33, .46 - k * .04))]
-lob += [('Part_Seg3', 'box', (.68, .32, .05), (0, .15, 0), 'lobD', (0, 1.5, .34)),
-        ('Part_Seg3', 'cone', (.3, .3, .05), (-.26, .24, 0), 'red', (0, 1.5, .34), None, 5)]
+for k in range(5):
+    a = math.radians((k - 2) * 26)
+    lob.append(('Part_Seg3', 'box', (.17, .4, .05), (math.sin(a) * .2, .1 + math.cos(a) * .2, 0), 'lobD' if k % 2 else 'red', (0, 1.5, .34), (0, 0, -math.degrees(a))))
 build('Lobster', mirror(lob))
 
 
