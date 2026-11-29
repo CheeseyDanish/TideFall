@@ -13,6 +13,7 @@ namespace TideWall
         public void OpenMenu(Menu m)
         {
             if (Kind == PlayerKind.LocalProxy) LocalMenu = m; else OpenedMenu = m;
+            Controls?.LowerSights();
             Sfx.Play("ui");
         }
 

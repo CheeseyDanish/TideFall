@@ -355,6 +355,7 @@ namespace TideWall
             Step(m, "Mouse sensitivity", () => $"< {s.mouseSensitivity:0.0} >", d => s.mouseSensitivity = Mathf.Round((s.mouseSensitivity + d * .1f) * 10) / 10, "First-person mouse look.");
             Step(m, "Stick sensitivity", () => $"< {s.stickSensitivity:0.0} >", d => s.stickSensitivity = Mathf.Round((s.stickSensitivity + d * .1f) * 10) / 10, "First-person right-stick look.");
             Toggle(m, "Invert look up/down", () => s.invertY, v => s.invertY = v, "Mouse and stick.");
+            Step(m, "Aim down sights", () => s.toggleAim ? "< Toggle >" : "< Hold >", _ => s.toggleAim = !s.toggleAim, "Hold the aim button, or press it once to raise the sights and again to lower them.");
             Toggle(m, "Aim assist (controllers)", () => s.aimAssist, v => s.aimAssist = v, "Slows the stick over enemies and nudges shots onto bodies.");
             Step(m, "Screen shake", () => Pct(s.screenShake), d => s.screenShake += d * .25f, "Explosions, hits, the boss.");
             Toggle(m, "Damage numbers", () => s.damageNumbers, v => s.damageNumbers = v, "Numbers pop off creatures you hit (yellow = weak point).");

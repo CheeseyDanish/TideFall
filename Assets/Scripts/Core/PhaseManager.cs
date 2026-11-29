@@ -18,6 +18,7 @@ namespace TideWall
         public event Action<PhaseDefinition> OnPhaseStart;
 
         const float BlendSeconds = 4f;
+        int lastTick;
         PhaseDefinition from;
         float baseFog, cardFog;
         float blend = 1;
@@ -101,6 +102,9 @@ namespace TideWall
             RenderSettings.fogDensity = baseFog + cardFog;
             if (gm.State != GameState.Playing || Net.IsClient || Holding) return;
             Elapsed += Time.deltaTime;
+            // The last five seconds of a timed phase tick, so the change never comes as a surprise
+            int left = TimeLeft > 0 ? Mathf.CeilToInt(TimeLeft) : 0;
+            if (left != lastTick) { lastTick = left; if (left is > 0 and <= 5) Sfx.Play("tick", left == 1 ? .7f : .45f); }
             if (ShouldEnd()) Advance();
         }
 

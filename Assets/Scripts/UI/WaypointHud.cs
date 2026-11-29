@@ -39,12 +39,28 @@ namespace TideWall
         }
 
         /// <param name="avoidMin">With avoidMax: a band of the screen (canvas y) to keep out of, such as a banner's words.</param>
+        /// <summary>A teammate is down: getting to them comes before anything the level wants. The nearest one.</summary>
+        static string Revive(Player p, GameManager gm, out Vector3 at)
+        {
+            at = default;
+            Player best = null; float bestD = float.MaxValue;
+            foreach (var o in gm.Players.All)
+            {
+                if (o == p || !o.IsDowned || o.IsOut || o.IsCaller) continue;
+                float d = (o.transform.position - p.transform.position).sqrMagnitude;
+                if (d < bestD) { bestD = d; best = o; }
+            }
+            if (best == null) return null;
+            at = best.transform.position + Vector3.up * 1.2f;
+            return $"Revive {best.Name}!";
+        }
+
         public void Update(Player p, GameManager gm, bool allowed, float dt, float avoidMin = 0, float avoidMax = 0)
         {
             if ((refreshT -= dt) <= 0)
             {
                 refreshT = Refresh;
-                what = allowed && gm.Level != null ? gm.Level.Waypoint(p, out at) : null;
+                what = allowed && gm.Level != null ? Revive(p, gm, out at) ?? gm.Level.Waypoint(p, out at) : null;
             }
             var cam = p.Cam != null ? p.Cam.Camera : null;
             var flat = at - p.transform.position; flat.y = 0;

@@ -37,6 +37,8 @@ namespace TideWall
             Devices = devices;
             UsesMouse = Array.Exists(devices, d => d is Mouse || d is Keyboard);
             Map = Build(out Move, out Aim, out Look, out Point, out MenuNav, out buttons);
+            // Every press flips a toggled aim, whether or not anything's reading the button that frame
+            buttons[(int)Btn.Sight].performed += _ => { if (Settings.Current.toggleAim) sightToggled = !sightToggled; };
             ApplyOverrides(Map);
             Map.devices = devices;
             Map.Enable();
@@ -98,7 +100,17 @@ namespace TideWall
             return a;
         }
 
-        public bool Held(Btn b) => buttons[(int)b].IsPressed();
+        public bool Held(Btn b)
+        {
+            // Aim down sights can be a toggle (Settings): press to raise, press again to lower. Done here, at the
+            // input, so it reaches the host as a held button like any other
+            if (b != Btn.Sight || !Settings.Current.toggleAim) return buttons[(int)b].IsPressed();
+            return sightToggled;
+        }
+        bool sightToggled;
+
+        /// <summary>A toggled aim goes down (a menu opened).</summary>
+        public void LowerSights() => sightToggled = false;
 
         /// <summary>Menu navigation this frame: d-pad / arrows, plus the mouse wheel for up and down.</summary>
         public Vector2 Nav()

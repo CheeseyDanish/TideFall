@@ -82,6 +82,15 @@ namespace TideWall.Tests
             yield return null;
         }
 
+        /// <summary>Squeeze and let go of the left trigger (an axis, so not a WithButton button).</summary>
+        IEnumerator TapTrigger(Gamepad pad)
+        {
+            InputSystem.QueueStateEvent(pad, new GamepadState { leftTrigger = 1 });
+            yield return null;
+            InputSystem.QueueStateEvent(pad, new GamepadState());
+            yield return null;
+        }
+
         IEnumerator Tap(Gamepad pad, GamepadButton button)
         {
             InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(button));
@@ -582,6 +591,43 @@ namespace TideWall.Tests
             for (float t = 0; gm.Phases.Current.waves == 0 && t < 5; t += Time.unscaledDeltaTime) yield return null;
             Assert.AreEqual("Breach!", gm.Level.Waypoint(p, out var at), "in a fight it points at the gap");
             Assert.Less(Mathf.Abs(at.x - section.x), .1f);
+        }
+
+        [UnityTest]
+        public IEnumerator ADownedTeammateTakesOverTheWaypoint()
+        {
+            var a = JoinPad(); var b = JoinPad();
+            yield return Frames(3);
+            a.Place(new Vector3(-40, 0, -20)); b.Place(new Vector3(-30, 0, -20));
+            b.TakeDamage(9999, null, "a test");
+            Assert.IsTrue(b.IsDowned);
+            yield return Seconds(.6f);
+            Assert.AreEqual($"Revive {b.Name}!", a.Hud.WaypointShowing, "getting to a downed sailor comes first");
+            Assert.AreNotEqual($"Revive {b.Name}!", b.Hud.WaypointShowing, "nobody's sent to revive themselves");
+        }
+
+        [UnityTest]
+        public IEnumerator ToggleAimKeepsTheSightsUp()
+        {
+            Settings.Current.toggleAim = true;
+            try
+            {
+                var pad = AddPad();
+                var p = gm.Players.Join(new InputDevice[] { pad });
+                yield return Frames(3);
+                Assert.IsFalse(p.Controls.Held(Btn.Sight));
+                yield return TapTrigger(pad);
+                yield return Frames(3);
+                Assert.IsTrue(p.Controls.Held(Btn.Sight), "one press raises the sights, and they stay up with the trigger let go");
+                p.OpenMenu(Menus.FieldGuide(p));
+                Assert.IsFalse(p.Controls.Held(Btn.Sight), "a menu lowers them");
+                p.CloseMenu();
+                yield return TapTrigger(pad);
+                Assert.IsTrue(p.Controls.Held(Btn.Sight));
+                yield return TapTrigger(pad);
+                Assert.IsFalse(p.Controls.Held(Btn.Sight), "and a second press lowers them");
+            }
+            finally { Settings.Current.toggleAim = false; }
         }
 
         [UnityTest]
