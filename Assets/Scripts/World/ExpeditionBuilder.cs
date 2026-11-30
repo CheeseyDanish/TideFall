@@ -3,6 +3,12 @@
 // The set dressing carries the hidden story (docs/STORY.md → "How the symbols tell it, stage by stage"): murals are
 // slabs with glyphs cut into them, read left to right, and never explained.
 //
+// Every stage is one lane read from the shore end: the middle stays open for the fight, the seabed's growth gathers in
+// clumps against the standing sea on both sides, and five pairs of cairns the expedition stacked mark the way down to
+// the gate. Each stage then has its own landmarks: the Ebb a whale's ribs among the town's beached boats, the Kelp
+// Cathedral a colonnade between its arches, the Hull Graveyard anchors, drums and a sunken pier among the wrecks, the
+// Drowned Keep the town's own street lamps and houses on the sea floor before it, the Heart five columns round the altar.
+//
 // The editor bakes each stage into its own scene (ExpeditionBaker: TideWall → Rebuild Stages); tests build them here.
 using System.Collections.Generic;
 using UnityEngine;
@@ -79,16 +85,21 @@ namespace TideWall
             var cc = crate.AddComponent<BoxCollider>(); cc.center = new Vector3(0, .5f, 0); cc.size = new Vector3(1.8f, 1, 1.2f);
             Interactable.Add<CasinoBooth>(crate, "CASINO", 3f);
 
-            // --- scattered kelp and rock
+            // --- the seabed's growth, in clumps against the walls of water (clear of the creature spawns' way in and the shard)
             var dress = new GameObject("Seabed dressing").transform;
             dress.SetParent(t, false);
-            for (int i = 0; i < 46; i++)
+            for (float z = 14; z < len - 8; z += 13)
+                foreach (float side in new[] { -1f, 1f })
+                    Clump(dress, new Vector3(side * (14.5f + (float)rng.NextDouble() * 3.5f), 0, z + (float)rng.NextDouble() * 5), rng, ShardNear(stage, side, z));
+            // --- the expedition's cairns: five pairs marking the way down the lane
+            for (int i = 0; i < 5; i++)
             {
-                float side = rng.NextDouble() < .5 ? -1 : 1;
-                var at = new Vector3(side * (hw - 2 - (float)rng.NextDouble() * 8), 0, 6 + (float)rng.NextDouble() * (len - 10));
-                bool rock = i % 3 == 0;
-                var m = ModelFactory.Spawn(rock ? "Rock" : "Kelp", dress, at, rock ? 1 + (float)rng.NextDouble() * 1.4f : 1.6f + (float)rng.NextDouble() * 2.2f, colliders: rock, triggers: false);
-                m.root.transform.localRotation = Quaternion.Euler(0, (float)rng.NextDouble() * 360, 0);
+                float z = 14 + i * (len - 34) / 4f;
+                foreach (float side in new[] { -1f, 1f })
+                {
+                    var c = ModelFactory.Spawn("Cairn", dress, new Vector3(side * 7.5f, 0, z), 1, colliders: true, triggers: false);
+                    c.root.transform.localRotation = Quaternion.Euler(0, (float)rng.NextDouble() * 360, 0);
+                }
             }
 
             // --- the stage itself
@@ -116,6 +127,10 @@ namespace TideWall
             foreach (var (pos, yaw) in new[] { (new Vector3(14, 0, 22), 70f), (new Vector3(-17, 0, 55), -40f), (new Vector3(16, 0, 90), 120f), (new Vector3(-15, 0, 120), 10f) })
                 Boat(t, pos, yaw);
             ShardStone.Create(t, new Vector3(-20.5f, 0, 58), 0);   // tucked behind the second boat, against the water
+            // A whale's ribs half way down, and what the boats were carrying spilled beside them
+            Piece(t, "Ribs", new Vector3(13, 0, 64), 25, 1.2f, true);
+            Piece(t, "LobsterPot", new Vector3(12, 0, 24.5f), 40); Piece(t, "LobsterPot", new Vector3(-14.4f, 0, 57.8f), -20);
+            Piece(t, "Barrel", new Vector3(13.6f, 0, 92.6f), 0, 1, true); Piece(t, "Crate", new Vector3(-13.2f, 0, 122.4f), 30, 1, true);
         }
 
         /// <summary>The Kelp Cathedral: arches older than the town, murals of the pact, beacons that are the sea's own lamps.</summary>
@@ -135,6 +150,14 @@ namespace TideWall
             Mural(t, new Vector3(-17, 0, 100), Vector3.right, "wave", "heart", "figure");
             Mural(t, new Vector3(17, 0, 140), Vector3.left, "wave", "spiral");
             ShardStone.Create(t, new Vector3(20.5f, 0, 112), 1);   // beside the third arch's far pillar, in the kelp
+            // A colonnade between the arches, coral at the columns' feet
+            for (float z = 28; z < ex.length - 14; z += 16)
+                foreach (float side in new[] { -1f, 1f })
+                {
+                    if (Mathf.Abs(side * 12.5f - 20.5f) < 4 && Mathf.Abs(z - 112) < 6) continue;
+                    Piece(t, "SeaPillar", new Vector3(side * 12.5f, 0, z), side * 90 + z, 1.3f, true);
+                    Piece(t, "CoralFan", new Vector3(side * 11.2f, 0, z + 1.6f), side * 90, 1.2f);
+                }
         }
 
         /// <summary>The Hull Graveyard: a wall of Saltmarrow wrecks across the lane, and one wreck for every run you've played.</summary>
@@ -146,6 +169,12 @@ namespace TideWall
             for (int i = 0; i < 6; i++)
                 Boat(t, new Vector3((i % 2 == 0 ? -1 : 1) * (12 + (float)rng.NextDouble() * 6), 0, 24 + i * 16), (float)rng.NextDouble() * 360, wrecked: true);
             ShardStone.Create(t, new Vector3(-21, 0, 116), 2);   // in the corner before the wreck-wall
+            // Anchors and drums among the wrecks, and a pier that went down with them
+            foreach (var (pos, yaw) in new[] { (new Vector3(-9, 0, 34), 30f), (new Vector3(10, 0, 58), -60f), (new Vector3(-11, 0, 86), 110f) })
+                Piece(t, "Anchor", pos + Vector3.up * .2f, yaw, 2.2f).transform.localRotation = Quaternion.Euler(70, yaw, 10);
+            foreach (var p in new[] { new Vector3(15, 0, 40), new Vector3(-14, 0, 72), new Vector3(16.5f, 0, 100) }) Piece(t, "Barrel", p, p.z * 7, 1, true);
+            for (int i = 0; i < 3; i++)
+                Piece(t, "Pier", new Vector3(17.5f, -1.1f - i * .4f, 60 + i * 4), 0).transform.localRotation = Quaternion.Euler(4 + i * 3, 0, -8 - i * 4);
         }
 
         /// <summary>The Drowned Keep: the town's keep, stone for stone, on the sea floor. The Eye over its door; the
@@ -174,6 +203,15 @@ namespace TideWall
             Mural(t, new Vector3(-17, 0, 82), Vector3.right, "wave", "keep");
             Mural(t, new Vector3(17, 0, 100), Vector3.left, "crest", "tally");
             ShardStone.Create(t, new Vector3(0, 0, kz + 14), 3);   // round the back of the keep
+            // The town's own street on the sea floor before it: lamps leaning along the way in, houses sunk to the eaves
+            for (int i = 0; i < 5; i++)
+                foreach (float side in new[] { -1f, 1f })
+                    Piece(t, "Lamppost", new Vector3(side * 4.5f, 0, 18 + i * 12), 0).transform.localRotation = Quaternion.Euler(side * (6 + i * 3), 0, (i % 2 == 0 ? 1 : -1) * 7);
+            foreach (var (m, x, z, tilt) in new[] { ("HouseA", -17.5f, 40f, 9f), ("HouseD", 17.5f, 52f, -12f), ("HouseC", -17f, 76f, -6f), ("HouseB", 17f, 88f, 10f) })
+            {
+                var h = Piece(t, m, new Vector3(x, -1.6f, z), x < 0 ? 90 : -90, 1, true);
+                h.transform.localRotation = Quaternion.Euler(tilt, x < 0 ? 90 : -90, tilt * .6f);
+            }
         }
 
         /// <summary>The Heart: the trench's end. The Tidemother, the Heart she grew, and the hollow beside it.</summary>
@@ -183,6 +221,13 @@ namespace TideWall
             ex.objectives.Add(HeartAltar.Create(t, new Vector3(0, 0, az), new Vector3(0, 0, az - 12)));
             Mural(t, new Vector3(-17, 0, 30), Vector3.right, "mark", "crest", "spiral");
             ShardStone.Create(t, new Vector3(19, 0, az + 6), 4);   // behind the hollow's side
+            // Five columns stand round the altar, the way in left open; a whale's ribs on the way down
+            for (int i = 0; i < 5; i++)
+            {
+                float a = (-54 + i * 72) * Mathf.Deg2Rad;
+                Piece(t, "SeaPillar", new Vector3(Mathf.Sin(a) * 15, 0, az + Mathf.Cos(a) * 15), i * 72, 1.5f, true);
+            }
+            Piece(t, "Ribs", new Vector3(-13, 0, 50), -20, 1.3f, true);
         }
 
         // ------------------------------------------------------------------ pieces
@@ -204,6 +249,34 @@ namespace TideWall
             sail.GetComponent<Renderer>().sharedMaterial = Mats.Lit(new Color(.86f, .8f, .68f));
             Glyphs.Decal(sail.transform, "crest", new Vector3(0, 0, -.01f), Quaternion.identity, .7f, new Color(.55f, .12f, .1f, .9f));
             Glyphs.Decal(sail.transform, "crest", new Vector3(0, 0, .01f), Quaternion.Euler(0, 180, 0), .7f, new Color(.55f, .12f, .1f, .9f));
+        }
+
+        /// <summary>One piece of set dressing (solid if asked).</summary>
+        static GameObject Piece(Transform t, string model, Vector3 pos, float yaw, float scale = 1, bool solid = false)
+        {
+            var m = ModelFactory.Spawn(model, t, pos, scale, colliders: solid, triggers: false);
+            m.root.transform.localRotation = Quaternion.Euler(0, yaw, 0);
+            return m.root;
+        }
+
+        /// <summary>A clump of the seabed's growth: a rock or a fallen column, kelp, and a coral fan or two. Its rock and
+        /// column are solid; the soft things aren't. Near a shard stone it stays soft and low, so the shard can be found.</summary>
+        static void Clump(Transform t, Vector3 at, System.Random rng, bool soft)
+        {
+            float R(float a, float b) => a + (float)rng.NextDouble() * (b - a);
+            if (!soft) Piece(t, rng.NextDouble() < .25 ? "SeaPillar" : "Rock", at, R(0, 360), rng.NextDouble() < .25 ? .9f : R(1.1f, 2.2f), true);
+            int kelp = soft ? 1 : 2 + rng.Next(3);
+            for (int k = 0; k < kelp; k++)
+                Piece(t, "Kelp", at + new Vector3(R(-2.5f, 2.5f), 0, R(-2.5f, 2.5f)), R(0, 360), R(1.6f, 3.6f));
+            if (rng.NextDouble() < .7) Piece(t, "CoralFan", at + new Vector3(R(-2, 2), 0, R(-2, 2)), R(0, 360), R(.8f, 1.5f));
+            if (rng.NextDouble() < .4) Piece(t, "Shell", at + new Vector3(R(-1.5f, 1.5f), 0, R(-1.5f, 1.5f)), R(0, 360), 2.4f);
+        }
+
+        /// <summary>Is this stage's shard stone on this side near this point? (Its clump stays soft and low.)</summary>
+        static bool ShardNear(int stage, float side, float z)
+        {
+            var (sx, sz) = stage switch { 0 => (-20.5f, 58f), 1 => (20.5f, 112f), 2 => (-21f, 116f), 3 => (0f, 132f), _ => (19f, 96f) };
+            return Mathf.Sign(sx) == side && Mathf.Abs(z - sz) < 9;
         }
 
         /// <summary>A carved slab beside the lane, its face toward `facing`, with glyphs cut into it left to right.</summary>

@@ -83,7 +83,8 @@ TideWall scene (Part I; a Part II stage scene has the same shape with an Expedit
  │   ├─ MainMenu (+ MenuScenery)     the keep-window title screen and its menus
  │   └─ Fx / Sfx                     shared particles, pooled tracers and lights; sounds (relayed online)
  ├─ World                        the level, saved in the scene: Sun, ground, Sea (Water), Wall (sections, gatehouses),
- │                               Powerplant, Town (stalls, vendors, bell, torches), Keep, Lighthouse, Beach, clouds, bounds
+ │                               Powerplant, Town (stalls, vendors, bell, torches, lamps, dressing), Streets (paving), Houses,
+ │                               Keep, Lighthouse, Beach (grouped dressing, pier, buoys), clouds, bounds
  └─ Post Processing (Volume)
 Spawned while playing: players, creatures (Enemy + Limb), corpses, loot, defences, breakers — built from the data
 Net.Host / Net.Client            online play (DontDestroyOnLoad, survive "try again" reloads)
@@ -196,7 +197,7 @@ Host-authoritative, over **Unity Transport** (UDP). Two ways in: directly (LAN, 
 - **Graphics settings** (`GraphicsApply`): resolution/display mode/VSync/frame cap (`Screen`, built game only), render scale, MSAA and shadow distance/cascades on a **runtime copy** of the URP asset (built game only, so the editor's assets never change), FXAA/SMAA and post-processing per camera, bloom on a runtime copy of the scene Volume's profile, sun shadows, draw distance (far clip), particle density (`Fx.Emit`). Defaults: native resolution, borderless fullscreen, MSAA 4x, high shadows.
 - **Breakers**: the curl model, spray (`Fx.Spray`, local), riders on surfboards (`Enemy.ShowBoard`, replicated via enemy flag 32), wipeouts (`GameDatabase.breakerWipeoutChance` → `Enemy.WipeOut`).
 - Sea: a 2.5 m grid with rolling waves, breaker swells (steep front, long back) and a moving foam line at the shore. Wet sand is glossier.
-- Clouds, kelp, shells, starfish and sandcastles are scattered at build time from a fixed seed. Particles use a soft round sprite. The powerplant's steam (`Fx.Steam`) is made locally on every machine.
+- Level dressing is placed in groups by the builders (`WorldBuilder.Streets/Houses/TownDressing/Beach`, `LighthouseBuilder.Hillside`, `ExpeditionBuilder.Clump` and each stage's landmarks); only clouds, tide-line shells and starfish, kelp, wall-foot grass and the Undertow's clumps use a fixed-seed random. Paving is flat meshes (`WorldBuilder.Quads`, `LighthouseBuilder.Ring/PathStrip`) with no collider (the ground has it). Street lamps put a light on their `Socket_Light` and join `Level.torches`, so they light up with the torches. Particles use a soft round sprite. The powerplant's steam (`Fx.Steam`) is made locally on every machine.
 
 ## Saves and settings
 - `Storage.Root` = `Application.persistentDataPath` (Windows: `%USERPROFILE%\AppData\LocalLow\<company>\TideWall`). Writes go to a temp file first, then replace the old one.
@@ -224,7 +225,7 @@ Conventions (CLAUDE.md R4–R6): front faces -Y in Blender; `Limb_<Part>` object
 Graphics changes go in one place first. `export()` in `Blender/generate_models.py` runs on every model: `bevel` (small edges that catch the light), then `bake` (ray-cast ambient occlusion, darker toward the ground and a slight tone per face, stored in vertex colours). `Assets/Content/Shaders/Surface.shader` (`TideWall/Surface`, set on model materials by `ModelImport` and on the `Lit` base material) multiplies those in and adds a faint object-space grain; its other passes come from URP/Lit. `PhaseManager.ApplyLook` sets three-direction ambient light.
 
 - **Change all models:** edit `finish()`. Regenerating everything takes about 20 s headless and returns one line.
-- **Change one model or add one:** edit its `build(...)` data. Model data is short, and the shared helpers do the rest.
+- **Change one model or add one:** edit its `build(...)` data. Model data is short, and the shared helpers do the rest: `ring_of` (pieces round a circle, facing out), `stripes` (alternate a colour by sector round Z; for flat stripes, build the stripes as separate pieces), `house` (the town's cottages: floors, windows with shutters and flower boxes, a solid gable and tiled roof).
 - **Creature helpers** (the `ENEMIES` section): besides `box`, `cyl`, `cone`, `ball` and `tor`, creatures can use `uvs` (a low-poly UV sphere, rounder than `ball`), `dome` (its upper half, base on the piece's origin, size z = height) and `frus` (a cone with its top cut off). `rod(name, kind, a, b, width, col, joint)` places a piece from point `a` to point `b`, for limbs that bend (tentacles, claw arms, the eel's neck). Each creature's silhouette and why are in `docs/GDD.md` → *How they look*.
 - **Review:** `blender --background --factory-startup --python Blender/contact_sheet.py -- . out.png Name Name` renders many models into one image (baked shading only, no colours; viewing it costs one image, not one per model). Then check colours in the screenshot tour.
 - **After regenerating:** run Setup. Run `WorldBaker.Rebuild` and `ExpeditionBaker.Rebuild` if `Mats`, the level builders or the base materials changed. Don't commit unchanged FBX churn.
